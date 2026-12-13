@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "userSettings": {
+    "instrument": "electric",
+    "strings": 6,
+    "tuningId": "standard_e",
+    "experienceLevel": "absolute_beginner",
+    "dailyGoalMinutes": 10,
+    "language": "es-ES",
+    "chordNotation": "both"
+  },
+  "tunings": [
+    {
+      "id": "standard_e",
+      "name": "Afinación estándar",
+      "nameEn": "Standard tuning",
+      "stringsLowToHigh": [
+        "E",
+        "A",
+        "D",
+        "G",
+        "B",
+        "E"
+      ]
+    }
+  ],
+  "noteNames": {
+    "C": {
+      "es": "Do",
+      "international": "C"
+    },
+    "D": {
+      "es": "Re",
+      "international": "D"
+    },
+    "E": {
+      "es": "Mi",
+      "international": "E"
+    },
+    "F": {
+      "es": "Fa",
+      "international": "F"
+    },
+    "G": {
+      "es": "Sol",
+      "international": "G"
+    },
+    "A": {
+      "es": "La",
+      "international": "A"
+    },
+    "B": {
+      "es": "Si",
+      "international": "B"
+    }
+  },
+  "chords": [
+    {
+      "id": "Em",
+      "nameEs": "Mi menor",
+      "nameInternational": "Em",
+      "quality": "minor"
+    },
+    {
+      "id": "Am",
+      "nameEs": "La menor",
+      "nameInternational": "Am",
+      "quality": "minor"
+    },
+    {
+      "id": "E",
+      "nameEs": "Mi mayor",
+      "nameInternational": "E",
+      "quality": "major"
+    },
+    {
+      "id": "A",
+      "nameEs": "La mayor",
+      "nameInternational": "A",
+      "quality": "major"
+    },
+    {
+      "id": "D",
+      "nameEs": "Re mayor",
+      "nameInternational": "D",
+      "quality": "major"
+    }
+  ],
+  "worlds": [
+    {
+      "id": "world_00",
+      "title": "Primer contacto",
+      "units": [
+        {
+          "id": "unit_00_01",
+          "title": "Conoce tu guitarra",
+          "lessons": [
+            {
+              "id": "lesson_0001",
+              "title": "Tu primera guitarra",
+              "durationMinutes": 5,
+              "skills": [
+                "guitar_parts"
+              ],
+              "exerciseIds": [
+                "exercise_0001"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "id": "exercise_0001",
+      "type": "multiple_choice",
+      "instruction": "Identifica el mástil de la guitarra.",
+      "contentRef": "asset:guitar_parts_diagram",
+      "answerType": "single_choice",
+      "explanation": "El mástil es la parte larga donde están los trastes y las cuerdas.",
+      "xp": 5
+    }
+  ],
+  "songs": [
+    {
+      "id": "song_original_001",
+      "title": "Primer riff",
+      "artist": "Composición original de la aplicación",
+      "isOriginal": true,
+      "rightsStatus": "original",
+      "difficulty": 1,
+      "instruments": [
+        "electric"
+      ],
+      "tuningId": "standard_e",
+      "tempoBpm": 70,
+      "timeSignature": "4/4",
+      "skillsRequired": [
+        "single_notes",
+        "steady_pulse"
+      ],
+      "arrangementRefs": [
+        "arrangement_original_001"
+      ]
+    },
+    {
+      "id": "song_external_example_001",
+      "title": "Canción conocida (ejemplo de catálogo)",
+      "artist": "Artista",
+      "rightsStatus": "external_link_only",
+      "difficulty": 2,
+      "skillsRequired": [
+        "tablature_basics"
+      ],
+      "externalSources": [],
+      "embeddedContentAllowed": false
+    }
+  ],
+  "progress": {
+    "completedLessonIds": [],
+    "masteredSkillIds": [],
+    "xp": 0,
+    "coins": 0,
+    "currentStreak": 0,
+    "lastPracticeLocalDate": null
+  }
+}

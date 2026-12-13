@@ -1,0 +1,54 @@
+/* Identidad visual: cálida, alegre y musical. Colores con contraste AA para texto. */
+:root {
+  --c-bg: #fff6ea;
+  --c-bg-deep: #ffe9cf;
+  --c-surface: #ffffff;
+  --c-surface-2: #fff1df;
+  --c-ink: #2b1a3f;
+  --c-ink-soft: #5c4a70;
+  --c-line: #eadbc8;
+
+  --c-primary: #f2643d;       /* coral de la mascota (decorativo) */
+  --c-primary-strong: #b93a12; /* botones: contraste 5.6:1 con blanco */
+  --c-primary-soft: #ffe0d4;
+  --c-sun: #ffc23d;
+  --c-sun-soft: #fff1c7;
+  --c-teal: #0f8f83;
+  --c-teal-soft: #d4f4ef;
+  --c-plum: #6b3fc2;
+  --c-plum-soft: #ece3ff;
+  --c-success: #1c7f52;
+  --c-success-soft: #dcf5e7;
+  --c-warning: #a35a00;
+  --c-warning-soft: #fff0d1;
+  --c-danger: #c22d33;
+  --c-danger-soft: #ffe1e1;
+
+  --font: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.9375rem;
+  --fs-md: 1.0625rem;
+  --fs-lg: 1.3rem;
+  --fs-xl: 1.65rem;
+  --fs-2xl: 2.1rem;
+
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-pill: 999px;
+
+  --shadow-1: 0 1px 0 rgba(43, 26, 63, 0.06), 0 2px 8px rgba(43, 26, 63, 0.06);
+  --shadow-2: 0 4px 0 rgba(43, 26, 63, 0.08), 0 10px 24px rgba(43, 26, 63, 0.1);
+  --shadow-press: 0 4px 0 #7d2408;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --tap: 48px;
+  --nav-h: 72px;
+  --maxw: 720px;
+}
