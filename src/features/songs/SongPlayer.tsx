@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../../components/ui/Icon';
 import { useLatest } from '../../utils/useLatest';
 import type { Song } from '../../types/content';
 import { TabLegend, TabView } from '../../components/music/TabView';
@@ -7,7 +8,9 @@ import { Segmented } from '../../components/ui/Segmented';
 import { Notice } from '../../components/ui/Notice';
 import { useMetronome } from '../audio/useMetronome';
 import { BeatDots } from '../training/BeatDots';
-import { flattenEvents, totalBeats } from '../../domain/music/tablature';
+import { flattenEvents, totalBeats, type TabEvent } from '../../domain/music/tablature';
+import { formatChordName } from '../../domain/music/chords';
+import type { ChordNotation } from '../../domain/music/notes';
 import { midiAt } from '../../domain/music/tuning';
 import { chordMidis, getChord } from '../../data/chords/chords';
 import { scheduleMutedStrum, schedulePluck, scheduleStrum } from '../../services/audio/referenceTones';
@@ -67,10 +70,17 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
     [metronome, countIn, total, stop],
   );
 
+  const stageRef = useRef<HTMLDivElement>(null);
   const play = () => {
     setFinished(false);
+    stageRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     void start(0);
   };
+
+  // Qué toca ahora y qué viene después, en grande.
+  const nowIdx = pieceBeat !== null && pieceBeat >= 0 ? events.findIndex((e) => pieceBeat >= e.absoluteBeat && pieceBeat < e.absoluteBeat + e.duration) : -1;
+  const nowEvent = nowIdx >= 0 ? events[nowIdx] : null;
+  const nextEvent = nowIdx >= 0 ? events[nowIdx + 1] ?? null : events[0] ?? null;
 
   const confirm = () => {
     setConfirmed(true);
@@ -80,21 +90,23 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
 
   return (
     <div className="stack">
-      <Notice tone="info" icon="🧭">
-        <strong>Práctica guiada.</strong> La app marca el tempo y te muestra qué tocar; en esta pieza todavía no escucha ni evalúa lo que tocas.
-      </Notice>
-      <div className="card" style={{ padding: 'var(--space-3)' }}>
+      <div ref={stageRef} className="card card--stage stage stack-sm" style={{ padding: 'var(--space-3)', scrollMarginTop: 72 }}>
+        <div className="now-next" aria-live="polite">
+          <EventBox title={nowEvent ? 'Ahora' : running ? 'Preparado' : 'Empiezas con'} event={nowEvent ?? (running ? null : nextEvent)} notation={settings.chordNotation} countdown={running && pieceBeat !== null && pieceBeat < 0 ? countIn + pieceBeat + 1 : null} highlight />
+          <EventBox title="Después" event={nowEvent ? nextEvent : running ? events[0] ?? null : events[1] ?? null} notation={settings.chordNotation} />
+        </div>
         <TabView bars={bars} timeSignature={ts} currentBeat={pieceBeat} notation={settings.chordNotation} label={`Tablatura de ${song.title}`} />
+        <BeatDots beatsPerBar={ts.beatsPerBar} current={running && beat ? beat.beatInBar : null} />
+        <p className="center label" style={{ margin: 0, opacity: 0.85 }}>
+          {running && pieceBeat !== null && pieceBeat >= 0 ? `Compás ${Math.floor(pieceBeat / ts.beatsPerBar) + 1} de ${bars.length}` : `${bpm} BPM · ${bars.length} compases`}
+        </p>
+        <Button size="lg" block variant={running ? 'secondary' : 'primary'} className="stage__play" onClick={() => (running ? stop() : play())}>
+          <Icon name={running ? 'stop' : finished ? 'replay' : 'play'} />
+          {running ? 'Parar' : finished ? 'Tocar otra vez' : 'Tocar con la app'}
+        </Button>
         <TabLegend />
       </div>
-      <div className="card stack-sm center">
-        <BeatDots beatsPerBar={ts.beatsPerBar} current={running && beat ? beat.beatInBar : null} />
-        <p style={{ margin: 0, fontWeight: 800 }} aria-live="polite">
-          {running && pieceBeat !== null && pieceBeat < 0 ? `Preparado… ${countIn + pieceBeat + 1}` : running ? `Compás ${Math.floor((pieceBeat ?? 0) / ts.beatsPerBar) + 1} de ${bars.length}` : `${bpm} BPM`}
-        </p>
-        <Button size="lg" block variant={running ? 'secondary' : 'primary'} onClick={() => (running ? stop() : play())}>
-          {running ? '⏹ Parar' : finished ? '↻ Tocar otra vez' : '▶ Tocar con la app'}
-        </Button>
+      <div className="card stack-sm">
         <div className="field" style={{ textAlign: 'left' }}>
           <span style={{ fontWeight: 750 }} id={`speed-${song.id}`}>Velocidad</span>
           <Segmented label="Velocidad" value={speed} onChange={setSpeed} options={[{ value: 0.5, label: 'Lenta' }, { value: 0.75, label: 'Media' }, { value: 1, label: 'Original' }]} />
@@ -104,6 +116,9 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
           Guía sonora (la app toca contigo con sonido sintetizado)
         </label>
       </div>
+      <Notice tone="info" icon="compass">
+        <strong>Práctica guiada.</strong> La app marca el tempo y te muestra qué tocar; en esta pieza todavía no escucha ni evalúa lo que tocas.
+      </Notice>
       {error && <Notice tone="danger" live>{error}</Notice>}
       {finished && !confirmed && (
         <div className="card card--teal stack-sm" role="status">
@@ -116,6 +131,23 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
         </div>
       )}
       {confirmed && <Notice tone="success" live>¡Anotado! Has practicado «{song.title}».</Notice>}
+    </div>
+  );
+}
+
+function describe(e: TabEvent, notation: ChordNotation): { big: string; text: string } {
+  if (e.kind === 'note') return { big: `${e.string}`, text: e.fret === 0 ? `Cuerda ${e.string}.ª al aire` : `Cuerda ${e.string}.ª, traste ${e.fret}` };
+  if (e.kind === 'mute_strum') return { big: '✕', text: 'Rasgueo apagado («chk»)' };
+  return { big: formatChordName(getChord(e.chordId), 'international'), text: `Rasguea ${formatChordName(getChord(e.chordId), notation)} ${e.direction === 'down' ? '↓' : '↑'}` };
+}
+
+function EventBox({ title, event, notation, highlight, countdown }: { title: string; event: TabEvent | null; notation: ChordNotation; highlight?: boolean; countdown?: number | null }) {
+  const d = event ? describe(event, notation) : null;
+  return (
+    <div className={`event-box${highlight ? ' event-box--now' : ''}`}>
+      <span className="event-box__title">{title}</span>
+      <span className="event-box__big" aria-hidden="true">{countdown ?? d?.big ?? '–'}</span>
+      <span className="event-box__text">{countdown ? 'Cuenta y prepárate' : d?.text ?? 'Fin'}</span>
     </div>
   );
 }

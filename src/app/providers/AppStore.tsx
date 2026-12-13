@@ -12,6 +12,15 @@ import {
   type LessonCompletionResult,
 } from '../../domain/gamification/progress';
 import type { SkillState } from '../../domain/learning/skills';
+import {
+  PICKS_SONG_PLAYTHROUGH,
+  addPracticePicks,
+  buyAccessory as buyAccessoryRule,
+  settleRewards,
+  toggleAccessory as toggleAccessoryRule,
+  type BuyResult,
+  type RewardEvent,
+} from '../../domain/gamification/tour';
 
 interface AppStoreValue {
   ready: boolean;
@@ -25,10 +34,15 @@ interface AppStoreValue {
   audioValidated: boolean;
   addAudioValidation(run: AudioValidationRun): Promise<void>;
   updateSettings(patch: Partial<UserSettings>): Promise<void>;
-  completeLesson(input: Omit<LessonCompletionInput, 'now' | 'today'>): Promise<LessonCompletionResult>;
+  completeLesson(input: Omit<LessonCompletionInput, 'now' | 'today'>): Promise<LessonCompletionResult & { rewards: RewardEvent[] }>;
   addPractice(kind: PracticeKind, seconds: number, refId?: string, startedAt?: Date): Promise<void>;
   markSkill(skillId: string, state: SkillState): Promise<void>;
   markSongPracticed(songId: string): Promise<void>;
+  /** Recompensas recién ganadas (local nuevo, regalo, objetivo diario, racha) pendientes de mostrar. */
+  rewardEvents: RewardEvent[];
+  dismissRewards(): void;
+  buyAccessory(id: string): Promise<BuyResult>;
+  toggleAccessory(id: string): Promise<void>;
   reload(): Promise<void>;
 }
 
@@ -44,15 +58,23 @@ export function AppStoreProvider({ repos, children, now = () => new Date() }: { 
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [progress, setProgress] = useState<Progress>(EMPTY_PROGRESS);
   const [audioValidationRuns, setAudioValidationRuns] = useState<AudioValidationRun[]>([]);
+  const [rewardEvents, setRewardEvents] = useState<RewardEvent[]>([]);
   const progressRef = useLatest(progress);
   const settingsRef = useLatest(settings);
   const [today, setToday] = useState(() => localDateKey(now()));
+  // `now` puede ser una función nueva en cada render: se lee siempre a través de una ref.
+  const nowRef = useLatest(now);
 
   const reload = useCallback(async () => {
     try {
       const [s, p, v] = await Promise.all([repos.settings.get(), repos.progress.get(), repos.audioValidation.list()]);
       setSettings(s);
-      setProgress(p);
+      const settled = settleRewards(p, localDateKey(nowRef.current()), s.dailyGoalMinutes);
+      setProgress(settled.progress);
+      if (settled.events.length) {
+        setRewardEvents((e) => [...e, ...settled.events]);
+        await repos.progress.save(settled.progress);
+      }
       setAudioValidationRuns(v);
       setLoadError(null);
     } catch (e) {
@@ -60,7 +82,7 @@ export function AppStoreProvider({ repos, children, now = () => new Date() }: { 
     } finally {
       setReady(true);
     }
-  }, [repos]);
+  }, [repos, nowRef]);
 
   useEffect(() => {
     const id = setTimeout(() => void reload(), 0);
@@ -73,13 +95,17 @@ export function AppStoreProvider({ repos, children, now = () => new Date() }: { 
     return () => clearInterval(id);
   }, [now]);
 
+  /** Guarda el progreso tras aplicar las recompensas que correspondan. Devuelve las recompensas nuevas. */
   const saveProgress = useCallback(
-    async (next: Progress) => {
+    async (candidate: Progress, queue = true): Promise<RewardEvent[]> => {
+      const { progress: next, events } = settleRewards(candidate, localDateKey(nowRef.current()), settingsRef.current.dailyGoalMinutes);
       progressRef.current = next;
       setProgress(next);
+      if (queue && events.length) setRewardEvents((e) => [...e, ...events]);
       await repos.progress.save(next);
+      return events;
     },
-    [repos, progressRef],
+    [repos, progressRef, settingsRef, nowRef],
   );
 
   const value = useMemo<AppStoreValue>(
@@ -105,8 +131,9 @@ export function AppStoreProvider({ repos, children, now = () => new Date() }: { 
       async completeLesson(input) {
         const date = now();
         const result = completeLessonRule(progressRef.current, { ...input, now: date, today: localDateKey(date) });
-        await saveProgress(result.progress);
-        return result;
+        // Las recompensas de esta lección se muestran en su pantalla final, no en la cola general.
+        const rewards = await saveProgress(result.progress, false);
+        return { ...result, progress: progressRef.current, rewards };
       },
       async addPractice(kind, seconds, refId, startedAt) {
         const s = Math.round(seconds);
@@ -125,11 +152,25 @@ export function AppStoreProvider({ repos, children, now = () => new Date() }: { 
         await saveProgress(markSkillRule(progressRef.current, skillId, state));
       },
       async markSongPracticed(songId) {
-        await saveProgress(recordSongPractice(progressRef.current, songId, now()));
+        const date = now();
+        const withSong = recordSongPractice(progressRef.current, songId, date);
+        await saveProgress(addPracticePicks(withSong, localDateKey(date), PICKS_SONG_PLAYTHROUGH).progress);
+      },
+      rewardEvents,
+      dismissRewards() {
+        setRewardEvents([]);
+      },
+      async buyAccessory(id) {
+        const r = buyAccessoryRule(progressRef.current, id);
+        if (r.ok) await saveProgress(r.progress);
+        return r;
+      },
+      async toggleAccessory(id) {
+        await saveProgress(toggleAccessoryRule(progressRef.current, id));
       },
       reload,
     }),
-    [ready, loadError, settings, progress, repos, today, audioValidationRuns, now, saveProgress, reload, progressRef, settingsRef],
+    [ready, loadError, settings, progress, repos, today, audioValidationRuns, rewardEvents, now, saveProgress, reload, progressRef, settingsRef],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

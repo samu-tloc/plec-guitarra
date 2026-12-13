@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { PlecPage } from '../features/tour/PlecPage';
 import { createHashRouter, Navigate, Outlet, RouterProvider, type RouteObject } from 'react-router';
 import { AppStoreProvider, useAppStore } from './providers/AppStore';
 import { AppShell } from '../components/layout/AppShell';
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
           { path: '/entrenar/acordes', element: <ChordsPage /> },
           { path: '/entrenar/prueba-audio', element: <AudioValidationPage /> },
           { path: '/progreso', element: <ProgressPage /> },
+          { path: '/plec', element: <PlecPage /> },
           { path: '/perfil', element: <ProfilePage /> },
           { path: '*', element: <NotFound /> },
         ],

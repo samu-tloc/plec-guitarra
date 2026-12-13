@@ -1,45 +1,67 @@
-/* Identidad visual: cálida, alegre y musical. Colores con contraste AA para texto. */
+/*
+ * Identidad visual (dic 2026, propuesta 3 aprobada por Samuel):
+ * papel crema + verde escenario + latón. Interfaz limpia: tarjetas lisas, sin texturas.
+ * Tipografías libres (OFL) empaquetadas con la app: Fraunces (títulos), Barlow Condensed
+ * (etiquetas en mayúsculas), Atkinson Hyperlegible (texto, pensada para leerse bien).
+ * Contrastes de texto comprobados para AA.
+ */
 :root {
-  --c-bg: #fff6ea;
-  --c-bg-deep: #ffe9cf;
-  --c-surface: #ffffff;
-  --c-surface-2: #fff1df;
-  --c-ink: #2b1a3f;
-  --c-ink-soft: #5c4a70;
-  --c-line: #eadbc8;
+  /* Paleta base */
+  --c-paper: #f3ead6;
+  --c-paper-2: #e9dcbf;
+  --c-card: #fbf6ea;
+  --c-line: #dccdaa;
+  --c-ink: #1b1712;
+  --c-ink-soft: #5a5442;     /* 7:1 sobre papel */
+  --c-green: #0f3527;        /* verde escenario */
+  --c-green-2: #1b4d3a;
+  --c-green-3: #2e6b52;
+  --c-cream: #f6eedb;
+  --c-brass: #c99a3b;
+  --c-brass-hi: #e6c272;
+  --c-brass-lo: #8f6a22;
+  --c-red: #c8462a;
+  --c-red-strong: #a8361d;   /* texto rojo sobre papel: 5.3:1 */
+  --c-amber: #e0892f;
 
-  --c-primary: #f2643d;       /* coral de la mascota (decorativo) */
-  --c-primary-strong: #b93a12; /* botones: contraste 5.6:1 con blanco */
-  --c-primary-soft: #ffe0d4;
-  --c-sun: #ffc23d;
-  --c-sun-soft: #fff1c7;
-  --c-teal: #0f8f83;
-  --c-teal-soft: #d4f4ef;
-  --c-plum: #6b3fc2;
-  --c-plum-soft: #ece3ff;
-  --c-success: #1c7f52;
-  --c-success-soft: #dcf5e7;
-  --c-warning: #a35a00;
-  --c-warning-soft: #fff0d1;
-  --c-danger: #c22d33;
-  --c-danger-soft: #ffe1e1;
+  /* Alias usados por los componentes (antes coral/teal/plum) */
+  --c-bg: var(--c-paper);
+  --c-bg-deep: var(--c-paper-2);
+  --c-surface: var(--c-card);
+  --c-surface-2: var(--c-paper);
+  --c-primary: var(--c-amber);
+  --c-primary-strong: var(--c-green);
+  --c-primary-soft: #f6e3c6;
+  --c-sun: var(--c-brass);
+  --c-sun-soft: #f3e4bd;
+  --c-teal: var(--c-green-2);
+  --c-teal-soft: #dde8df;
+  --c-plum: var(--c-green-2);
+  --c-plum-soft: #e6eadf;
+  --c-success: #1f6b45;
+  --c-success-soft: #dcebdc;
+  --c-warning: #8a5a05;
+  --c-warning-soft: #f5e6c4;
+  --c-danger: #a8361d;
+  --c-danger-soft: #f5dcd2;
 
-  --font: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-label: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   --fs-xs: 0.8125rem;
   --fs-sm: 0.9375rem;
   --fs-md: 1.0625rem;
   --fs-lg: 1.3rem;
-  --fs-xl: 1.65rem;
-  --fs-2xl: 2.1rem;
+  --fs-xl: 1.7rem;
+  --fs-2xl: 2.2rem;
 
   --r-sm: 10px;
-  --r-md: 16px;
-  --r-lg: 24px;
+  --r-md: 14px;
+  --r-lg: 18px;
   --r-pill: 999px;
 
-  --shadow-1: 0 1px 0 rgba(43, 26, 63, 0.06), 0 2px 8px rgba(43, 26, 63, 0.06);
-  --shadow-2: 0 4px 0 rgba(43, 26, 63, 0.08), 0 10px 24px rgba(43, 26, 63, 0.1);
-  --shadow-press: 0 4px 0 #7d2408;
+  --shadow-1: none;
+  --shadow-2: 0 6px 20px rgba(27, 23, 18, 0.08);
 
   --space-1: 4px;
   --space-2: 8px;

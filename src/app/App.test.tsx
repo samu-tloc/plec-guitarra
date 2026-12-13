@@ -52,26 +52,30 @@ describe('flujos principales', () => {
     expect(await screen.findByRole('heading', { name: 'Conoce tu guitarra' })).toBeInTheDocument();
     await playLesson1(user);
 
-    expect(await screen.findByRole('heading', { name: '¡Lección completada!' })).toBeInTheDocument();
-    expect(screen.getByText('⭐ +10 XP')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '¡Muy bien!' })).toBeInTheDocument();
+    // +10 fans y +10 púas la primera vez.
+    expect(screen.getAllByText('+10')).toHaveLength(2);
     // La nota tocada sin micrófono cuenta como practicada, no verificada.
     expect(screen.getAllByText('Practicada (sin evaluar)').length).toBeGreaterThan(0);
     expect(screen.queryByText('Verificada por audio')).not.toBeInTheDocument();
 
-    // Repetir la lección no da más XP.
-    await user.click(screen.getByRole('button', { name: 'Volver a mi ruta' }));
+    // Repetir la lección no da más fans (solo unas pocas púas de repaso).
+    await user.click(screen.getByRole('button', { name: 'Seguir la gira' }));
     await user.click(await screen.findByRole('link', { name: /Lección 1: Conoce tu guitarra, completada/ }));
     await playLesson1(user);
-    expect(await screen.findByText('Repaso: sin XP extra')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '¡Otra más!' })).toBeInTheDocument();
+    expect(screen.getByText('+0')).toBeInTheDocument();
+    expect(screen.getByText('+3')).toBeInTheDocument();
     unmount();
 
     // «Cerrar y abrir» la app: el progreso sigue ahí.
     window.location.hash = '';
     render(<App repos={createIndexedDbRepositories(dbName)} />);
     const nav = await screen.findByRole('navigation', { name: 'Secciones principales' });
-    expect(within(nav).getByRole('link', { name: /Aprender/ })).toBeInTheDocument();
-    expect(await screen.findByLabelText('10 puntos de experiencia')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Continuar aprendiendo/ })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: /Gira/ })).toBeInTheDocument();
+    expect(await screen.findByLabelText('13 púas')).toBeInTheDocument();
+    expect(screen.getByText('10')).toBeInTheDocument(); // fans en la tarjeta del próximo local
+    expect(screen.getByRole('link', { name: /Seguir la gira/ })).toBeInTheDocument();
     expect(screen.getByText(/de 15 min/)).toBeInTheDocument();
   });
 
@@ -85,12 +89,14 @@ describe('flujos principales', () => {
       ['Canciones', 'Canciones'],
       ['Entrenar', 'Entrenar'],
       ['Progreso', 'Progreso'],
-      ['Perfil', 'Perfil y ajustes'],
-      ['Aprender', /Buenos días|Buenas tardes|Buenas noches|madrugada/],
+      ['Plec', 'Plec'],
+      ['Gira', /Bienvenido|Hora de ensayar/],
     ] as const) {
       await user.click(within(nav).getByRole('link', { name: new RegExp(link) }));
       expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
     }
+    await user.click(screen.getByRole('link', { name: 'Ajustes y copia de seguridad' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Perfil y ajustes' })).toBeInTheDocument();
   });
 
   it('cambia el objetivo diario desde el perfil y bloquea piezas no desbloqueadas', async () => {

@@ -1,12 +1,13 @@
 import { Link } from 'react-router';
 import { AudioStatusBadge } from '../audio/AudioStatusBadge';
+import { Icon } from '../../components/ui/Icon';
 
 const ITEMS = [
-  { to: '/entrenar/afinador', icon: '🎯', title: 'Afinador', text: 'Deja tus seis cuerdas en su nota. Escucha tu guitarra con el micrófono.', tone: 'teal' },
-  { to: '/entrenar/metronomo', icon: '⏱️', title: 'Metrónomo', text: 'Practica a tempo, de 40 a 220 pulsos por minuto.', tone: 'sun' },
-  { to: '/entrenar/notas', icon: '🎵', title: 'Detector de notas', text: 'Toca una nota y mira cuál reconoce la app.', tone: 'accent' },
-  { to: '/entrenar/acordes', icon: '✋', title: 'Acordes', text: 'Diagramas con nombre en español e internacional.', tone: 'plum' },
-  { to: '/entrenar/prueba-audio', icon: '🧪', title: 'Prueba de audio', text: 'Comprueba con tu guitarra real que la app te oye bien.', tone: 'teal' },
+  { to: '/entrenar/afinador', icon: 'train', title: 'Afinador', text: 'Deja tus seis cuerdas en su nota. Escucha tu guitarra con el micrófono.' },
+  { to: '/entrenar/metronomo', icon: 'metronome', title: 'Metrónomo', text: 'Practica a tempo, de 40 a 220 pulsos por minuto.' },
+  { to: '/entrenar/notas', icon: 'music', title: 'Detector de notas', text: 'Toca una nota y mira cuál reconoce la app.' },
+  { to: '/entrenar/acordes', icon: 'hand', title: 'Acordes', text: 'Diagramas con nombre en español e internacional.' },
+  { to: '/entrenar/prueba-audio', icon: 'beta', title: 'Prueba de audio', text: 'Comprueba con tu guitarra real que la app te oye bien.' },
 ] as const;
 
 export function TrainPage() {
@@ -19,9 +20,9 @@ export function TrainPage() {
       </header>
       <div className="stack-sm">
         {ITEMS.map((it) => (
-          <Link key={it.to} to={it.to} className={`card card--${it.tone}`}>
+          <Link key={it.to} to={it.to} className="card">
             <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <span aria-hidden="true" style={{ fontSize: '2rem' }}>{it.icon}</span>
+              <span className="icon-tile"><Icon name={it.icon} size={26} /></span>
               <div>
                 <h2 style={{ fontSize: 'var(--fs-lg)', margin: 0 }}>{it.title}</h2>
                 <p className="small muted" style={{ margin: 0 }}>{it.text}</p>

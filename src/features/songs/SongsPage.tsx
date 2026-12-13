@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { Icon } from '../../components/ui/Icon';
 import { SONGS } from '../../data/songs/songs';
 import { getLesson } from '../../data/lessons/lessons';
 import { useAppStore } from '../../app/providers/AppStore';
@@ -23,7 +24,7 @@ export function SongsPage() {
           const practiced = progress.songsPracticed[s.id]?.timesPracticed ?? 0;
           const body = (
             <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-              <span aria-hidden="true" style={{ fontSize: '2rem' }}>{unlocked ? '🎸' : '🔒'}</span>
+              <span className="icon-tile"><Icon name={unlocked ? 'music' : 'lock'} size={24} /></span>
               <div style={{ flex: 1 }}>
                 <h2 style={{ fontSize: 'var(--fs-lg)', margin: 0 }}>{s.title}</h2>
                 <p className="small muted" style={{ margin: '2px 0 6px' }}>{s.artist} · {s.tempoBpm} BPM · Dificultad {'●'.repeat(s.difficulty)}{'○'.repeat(5 - s.difficulty)}</p>
@@ -36,7 +37,7 @@ export function SongsPage() {
             </div>
           );
           return unlocked ? (
-            <Link key={s.id} to={`/canciones/${s.id}`} className="card card--sun">{body}</Link>
+            <Link key={s.id} to={`/canciones/${s.id}`} className="card">{body}</Link>
           ) : (
             <div key={s.id} className="card" style={{ opacity: 0.75 }} aria-label={`${s.title}, bloqueada`}>{body}</div>
           );

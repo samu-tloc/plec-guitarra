@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../components/ui/Icon';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { Segmented } from '../../components/ui/Segmented';
@@ -49,9 +50,10 @@ export function MetronomePage() {
           <Button variant="secondary" onClick={() => setBpm((b) => clampBpm(b + 5))} aria-label="Subir 5 BPM">+5</Button>
         </div>
         <Button size="lg" block variant={running ? 'secondary' : 'primary'} onClick={() => (running ? stop() : void start())}>
-          {running ? '⏸ Parar' : '▶ Empezar'}
+          <Icon name={running ? 'pause' : 'play'} />
+          {running ? 'Parar' : 'Empezar'}
         </Button>
-        <Button variant="ghost" onClick={onTap}>👆 Marcar tempo tocando aquí</Button>
+        <Button variant="ghost" onClick={onTap}><Icon name="tap" /> Marcar tempo tocando aquí</Button>
       </section>
       {error && <Notice tone="danger" live>{error}</Notice>}
       <section className="card stack-sm" aria-label="Compás">

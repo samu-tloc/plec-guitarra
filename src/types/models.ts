@@ -1,7 +1,8 @@
 import type { ChordNotation } from '../domain/music/notes';
 import type { SkillState } from '../domain/learning/skills';
 
-export const SCHEMA_VERSION = 1 as const;
+/** v2 (dic 2026): añade púas, accesorios de Plec, locales de la gira e hitos de racha. */
+export const SCHEMA_VERSION = 2 as const;
 
 export type DailyGoalMinutes = 5 | 10 | 15;
 
@@ -39,7 +40,12 @@ export interface DayLog {
   /** Segundos de práctica activa (ejercicios, metrónomo, afinador, piezas). */
   activeSeconds: number;
   lessonsCompleted: number;
+  /** Fans ganados ese día (en el código se llama xp). */
   xp: number;
+  /** Púas ganadas ese día por repasos y piezas (tiene tope diario). */
+  practicePicks?: number;
+  /** Ya se dio el premio por cumplir el objetivo diario. */
+  goalBonus?: boolean;
 }
 
 export interface LessonRecord {
@@ -53,7 +59,16 @@ export interface Progress {
   schemaVersion: typeof SCHEMA_VERSION;
   lessons: Record<string, LessonRecord>;
   skills: Record<string, SkillState>;
+  /** Fans (antes «XP»). Te llevan de local en local en la gira. */
   xp: number;
+  /** Púas: monedas para la tienda de Plec. */
+  picks: number;
+  accessoriesOwned: string[];
+  accessoriesEquipped: Partial<Record<'eyes' | 'head', string>>;
+  /** Locales de la gira ya alcanzados (para dar su regalo una sola vez). */
+  venuesReached: string[];
+  /** Hitos de racha ya premiados (en días). */
+  streakMilestones: number[];
   currentStreak: number;
   longestStreak: number;
   lastPracticeLocalDate: string | null;
@@ -66,6 +81,11 @@ export const EMPTY_PROGRESS: Progress = {
   lessons: {},
   skills: {},
   xp: 0,
+  picks: 0,
+  accessoriesOwned: [],
+  accessoriesEquipped: {},
+  venuesReached: [],
+  streakMilestones: [],
   currentStreak: 0,
   longestStreak: 0,
   lastPracticeLocalDate: null,

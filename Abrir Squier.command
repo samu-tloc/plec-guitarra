@@ -12,8 +12,10 @@ if ! command -v npm >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ ! -d node_modules ]; then
-  echo "Primera vez: instalando lo necesario (solo se hace una vez)…"
+# Instala la primera vez y también cuando una actualización de la app añade piezas nuevas
+# (package-lock.json más reciente que la última instalación).
+if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
+  echo "Instalando lo necesario (la primera vez o tras una actualización)…"
   npm install || { read -r -p "La instalación falló. Pulsa Enter para cerrar."; exit 1; }
 fi
 

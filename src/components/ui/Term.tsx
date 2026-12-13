@@ -23,7 +23,7 @@ export function TermList({ ids }: { ids: string[] }) {
   if (!terms.length) return null;
   return (
     <aside className="card card--plum" aria-label="Palabras nuevas">
-      <h3 style={{ fontSize: 'var(--fs-md)' }}>📖 Palabras nuevas</h3>
+      <h3 className="label" style={{ color: 'var(--c-ink-soft)' }}>Palabras nuevas</h3>
       <dl className="stack-sm" style={{ margin: 0 }}>
         {terms.map((t) => (
           <div key={t.id}>

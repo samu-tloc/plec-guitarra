@@ -1,4 +1,5 @@
 import { PageHeader } from '../../components/ui/PageHeader';
+import { Icon } from '../../components/ui/Icon';
 import { ChordDiagram, ChordLegend } from '../../components/music/ChordDiagram';
 import { CHORDS, CHORD_LESSON, chordMidis } from '../../data/chords/chords';
 import { useAppStore } from '../../app/providers/AppStore';
@@ -22,7 +23,7 @@ export function ChordsPage() {
             <article key={c.id} className="card stack-sm" style={{ alignItems: 'center' }}>
               <ChordDiagram chord={c} notation={settings.chordNotation} width={170} />
               <Button variant="secondary" size="sm" onClick={() => void playChord(chordMidis(c), settings.volume, settings.a4Frequency)} aria-label={`Escuchar ${c.id}`}>
-                🔊 Escuchar
+                <Icon name="speaker" /> Escuchar
               </Button>
               {lesson ? (
                 <Link to={`/leccion/${lesson.id}`} className="xsmall">Se aprende en «{lesson.title}»</Link>

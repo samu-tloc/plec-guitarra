@@ -1,6 +1,4 @@
 import {
-  DEFAULT_SETTINGS,
-  EMPTY_PROGRESS,
   SCHEMA_VERSION,
   type AudioValidationRun,
   type PracticeSession,
@@ -8,6 +6,7 @@ import {
   type UserSettings,
 } from '../../types/models';
 import type { Repositories } from './repositories';
+import { migrateProgress, migrateSettings } from './migrate';
 
 export const BACKUP_APP_ID = 'squier-guitarra';
 
@@ -43,7 +42,9 @@ export function validateBackup(input: unknown): ValidationResult {
   const errors: string[] = [];
   if (!isObj(input)) return { ok: false, errors: ['El archivo no contiene una copia de seguridad válida.'] };
   if (input.app !== BACKUP_APP_ID) errors.push('El archivo no es una copia de esta aplicación.');
-  if (input.schemaVersion !== SCHEMA_VERSION) errors.push(`Versión de copia no compatible (${String(input.schemaVersion)}).`);
+  // Se aceptan copias de versiones anteriores (se migran) pero no de versiones futuras.
+  if (!isNum(input.schemaVersion) || input.schemaVersion < 1 || input.schemaVersion > SCHEMA_VERSION)
+    errors.push(`Versión de copia no compatible (${String(input.schemaVersion)}).`);
   const s = input.settings;
   if (!isObj(s)) errors.push('Faltan los ajustes.');
   else {
@@ -67,8 +68,8 @@ export function validateBackup(input: unknown): ValidationResult {
       app: BACKUP_APP_ID,
       schemaVersion: SCHEMA_VERSION,
       exportedAt: String(input.exportedAt ?? ''),
-      settings: { ...DEFAULT_SETTINGS, ...(s as Partial<UserSettings>) },
-      progress: { ...EMPTY_PROGRESS, ...(p as Partial<Progress>) },
+      settings: migrateSettings({ ...(s as object), schemaVersion: input.schemaVersion }),
+      progress: migrateProgress({ ...(p as object), schemaVersion: (p as { schemaVersion?: unknown }).schemaVersion ?? input.schemaVersion }),
       sessions: input.sessions as PracticeSession[],
       audioValidation: input.audioValidation as AudioValidationRun[],
     },

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../components/ui/Icon';
 import type { Step, StepOutcome } from '../../types/content';
 import { Illustration } from '../../components/music/Illustration';
 import { TermList } from '../../components/ui/Term';
@@ -178,7 +179,7 @@ function PlayNotesStep({ step, onDone }: StepProps<Of<'play_notes'>>) {
       </ol>
       {!done && target && (
         <Button variant="secondary" size="sm" onClick={() => void playReferenceNote(targetMidi, settings.volume, settings.a4Frequency)}>
-          🔊 Oír cómo debe sonar
+          <Icon name="speaker" /> Oír cómo debe sonar
         </Button>
       )}
       {done ? (
@@ -229,14 +230,15 @@ function RhythmStep({ step, onDone }: StepProps<Of<'rhythm_practice'>>) {
           <ChordDiagram chord={chord} notation={settings.chordNotation} width={150} />
         </div>
       )}
-      <Notice tone="info" icon="🧭">Práctica guiada: la app marca el ritmo, pero todavía no evalúa tus rasgueos.</Notice>
+      <Notice tone="info" icon="compass">Práctica guiada: la app marca el ritmo, pero todavía no evalúa tus rasgueos.</Notice>
       <div className="card card--sun center stack-sm">
         <BeatDots beatsPerBar={step.beatsPerBar} current={running && beat ? beat.beatInBar : null} />
         <p style={{ margin: 0, fontWeight: 800, fontSize: 'var(--fs-lg)' }} aria-live="polite">
           {running && pos !== null ? (pos < 0 ? `Preparado… ${countIn + pos + 1}` : `Compás ${Math.floor(pos / step.beatsPerBar) + 1} de ${step.bars}`) : `${step.bpm} BPM · ${step.bars} compases`}
         </p>
         <Button size="lg" block variant={running ? 'secondary' : 'primary'} onClick={() => (running ? stop() : (setFinished(false), void start(0)))}>
-          {running ? '⏹ Parar' : finished ? '↻ Otra vez' : '▶ Empezar con metrónomo'}
+          <Icon name={running ? 'stop' : finished ? 'replay' : 'play'} />
+          {running ? 'Parar' : finished ? 'Otra vez' : 'Empezar con metrónomo'}
         </Button>
       </div>
       {error && <Notice tone="danger" live>{error}</Notice>}
@@ -266,7 +268,7 @@ function ChordShapeStep({ step, onDone }: StepProps<Of<'chord_shape'>>) {
         <ChordDiagram chord={chord} notation={settings.chordNotation} width={200} />
       </div>
       <ChordLegend />
-      <Button variant="secondary" onClick={() => void playChord(chordMidis(chord), settings.volume, settings.a4Frequency)}>🔊 Escuchar cómo suena (sintetizado)</Button>
+      <Button variant="secondary" onClick={() => void playChord(chordMidis(chord), settings.volume, settings.a4Frequency)}><Icon name="speaker" /> Escuchar cómo suena (sintetizado)</Button>
       <section className="card stack-sm">
         <h3 style={{ fontSize: 'var(--fs-md)', margin: 0 }}>Comprueba tú mismo</h3>
         {step.checklist.map((c, i) => (
@@ -294,7 +296,7 @@ function SongStep({ step, onDone }: StepProps<Of<'play_song'>>) {
   if (!song) return <Notice tone="danger">No encuentro esta pieza.</Notice>;
   return (
     <div className="stack">
-      <h2>🎸 {song.title}</h2>
+      <h2>{song.title}</h2>
       <p>{step.intro}</p>
       <ul className="small" style={{ margin: 0, paddingLeft: '1.2em' }}>{song.howToPlay.map((h, i) => <li key={i}>{h}</li>)}</ul>
       <SongPlayer song={song} onPlayedThrough={() => setPlayed(true)} />

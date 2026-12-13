@@ -2,15 +2,16 @@ import { NavLink, Outlet, Link } from 'react-router';
 import { useAppStore } from '../../app/providers/AppStore';
 import { visibleStreak } from '../../domain/gamification/progress';
 import { BRAND } from '../../config/brand';
-import { Mascot } from '../mascot/Mascot';
+import { Icon, type IconName } from '../ui/Icon';
+import { RewardToast } from '../../features/tour/RewardToast';
 import './layout.css';
 
-const NAV = [
-  { to: '/', icon: '🗺️', label: 'Aprender', end: true },
-  { to: '/canciones', icon: '🎸', label: 'Canciones' },
-  { to: '/entrenar', icon: '🎯', label: 'Entrenar' },
-  { to: '/progreso', icon: '📈', label: 'Progreso' },
-  { to: '/perfil', icon: '🙂', label: 'Perfil' },
+const NAV: Array<{ to: string; icon: IconName; label: string; end?: boolean }> = [
+  { to: '/', icon: 'tour', label: 'Gira', end: true },
+  { to: '/canciones', icon: 'music', label: 'Canciones' },
+  { to: '/entrenar', icon: 'train', label: 'Entrenar' },
+  { to: '/progreso', icon: 'progress', label: 'Progreso' },
+  { to: '/plec', icon: 'plec', label: BRAND.mascotName },
 ];
 
 export function AppShell() {
@@ -22,23 +23,22 @@ export function AppShell() {
       <nav className="tabbar" aria-label="Secciones principales">
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'active' : undefined)}>
-            <span className="tab-icon" aria-hidden="true">{n.icon}</span>
+            <Icon name={n.icon} size={24} />
             <span>{n.label}</span>
           </NavLink>
         ))}
       </nav>
       <div className="shell__main">
         <header className="topbar">
-          <Link to="/" className="brand" aria-label={`${BRAND.appName}, inicio`}>
-            <Mascot mood="happy" size={30} animated={false} title="" />
-            <span>{BRAND.appName}</span>
-          </Link>
-          <div className="row" style={{ gap: 8 }}>
-            <Link to="/progreso" className="chip chip--plum" style={{ textDecoration: 'none' }} aria-label={`Racha: ${streak} días`}>🔥 {streak}</Link>
-            <Link to="/progreso" className="chip chip--sun" style={{ textDecoration: 'none' }} aria-label={`${progress.xp} puntos de experiencia`}>⭐ {progress.xp}</Link>
+          <Link to="/" className="brand" aria-label={`${BRAND.appName}, inicio`}>{BRAND.appName}</Link>
+          <div className="row" style={{ gap: 16 }}>
+            <Link to="/progreso" className="counter" aria-label={`Racha: ${streak} ${streak === 1 ? 'día' : 'días'}`}><Icon name="flame" size={20} />{streak}</Link>
+            <Link to="/plec" className="counter" aria-label={`${progress.picks} púas`}><Icon name="pick" size={20} />{progress.picks}</Link>
+            <Link to="/perfil" className="topbar__gear" aria-label="Ajustes y copia de seguridad"><Icon name="gear" size={22} /></Link>
           </div>
         </header>
         <main id="main" className="content">
+          <RewardToast />
           <Outlet />
         </main>
       </div>

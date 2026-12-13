@@ -8,6 +8,7 @@ import {
   type UserSettings,
 } from '../../types/models';
 import type { Repositories } from './repositories';
+import { migrateProgress, migrateSettings } from './migrate';
 
 interface SquierDB extends DBSchema {
   documents: { key: 'settings' | 'progress'; value: UserSettings | Progress };
@@ -34,8 +35,8 @@ export function createIndexedDbRepositories(name = DB_NAME): Repositories {
   return {
     settings: {
       async get() {
-        const v = (await (await dbPromise).get('documents', 'settings')) as UserSettings | undefined;
-        return { ...DEFAULT_SETTINGS, ...(v ?? {}) };
+        const v = await (await dbPromise).get('documents', 'settings');
+        return v ? migrateSettings(v) : { ...DEFAULT_SETTINGS };
       },
       async save(s) {
         await (await dbPromise).put('documents', s, 'settings');
@@ -43,8 +44,9 @@ export function createIndexedDbRepositories(name = DB_NAME): Repositories {
     },
     progress: {
       async get() {
-        const v = (await (await dbPromise).get('documents', 'progress')) as Progress | undefined;
-        return { ...EMPTY_PROGRESS, ...(v ?? {}) };
+        // El progreso antiguo se migra al leerlo; se guarda en el formato nuevo en la siguiente escritura.
+        const v = await (await dbPromise).get('documents', 'progress');
+        return v ? migrateProgress(v) : { ...EMPTY_PROGRESS };
       },
       async save(p) {
         await (await dbPromise).put('documents', p, 'progress');

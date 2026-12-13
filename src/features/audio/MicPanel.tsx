@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Icon } from '../../components/ui/Icon';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
 import { LevelMeter } from '../../components/music/LevelMeter';
@@ -37,7 +38,7 @@ export function MicPanel({ mic, children, compact }: { mic: Mic; children?: Reac
     return (
       <div className="stack-sm">
         {!compact && (
-          <Notice tone="info" icon="🎤">
+          <Notice tone="info" icon="mic">
             <p><strong>Para escuchar tu guitarra necesito el micrófono.</strong></p>
             <p className="small">El sonido se analiza en este dispositivo y se descarta al momento: no se graba, no se guarda y no se envía a ningún sitio. Puedes apagarlo cuando quieras.</p>
           </Notice>
@@ -50,7 +51,7 @@ export function MicPanel({ mic, children, compact }: { mic: Mic; children?: Reac
         {status.permission === 'no_device' && <Notice tone="danger" live>No encuentro ningún micrófono conectado.</Notice>}
         {status.permission === 'error' && <Notice tone="danger" live>No se pudo abrir el micrófono: {status.errorMessage}</Notice>}
         <Button variant="teal" onClick={() => void mic.start()} disabled={status.permission === 'requesting'} block>
-          {status.permission === 'requesting' ? 'Esperando permiso…' : '🎤 Activar micrófono'}
+          {status.permission === 'requesting' ? 'Esperando permiso…' : 'Activar micrófono'}
         </Button>
         <div className="center"><AudioStatusBadge /></div>
       </div>
@@ -60,7 +61,7 @@ export function MicPanel({ mic, children, compact }: { mic: Mic; children?: Reac
   return (
     <div className="stack-sm">
       <div className="row-between">
-        <span className="chip chip--teal" role="status">🎤 Escuchando · nada se graba</span>
+        <span className="chip chip--teal" role="status"><Icon name="mic" size={16} /> Escuchando · nada se graba</span>
         <Button variant="ghost" size="sm" onClick={mic.stop}>Apagar micrófono</Button>
       </div>
       <LevelMeter levelDb={mic.reading?.levelDb ?? -100} thresholdDb={mic.thresholdDb} clipping={mic.reading?.state === 'clipping'} />

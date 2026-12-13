@@ -17,7 +17,7 @@ test('todas las secciones cargan y todos los botones tienen nombre', async ({ pa
   page.on('pageerror', (e) => errors.push(e.message));
   await onboard(page);
   for (const [path, title] of [
-    ['/#/', /Buen|madrugada/],
+    ['/#/', /Bienvenido|Hora de ensayar/],
     ['/#/canciones', 'Canciones'],
     ['/#/entrenar', 'Entrenar'],
     ['/#/entrenar/afinador', 'Afinador'],
@@ -26,7 +26,10 @@ test('todas las secciones cargan y todos los botones tienen nombre', async ({ pa
     ['/#/entrenar/acordes', 'Acordes'],
     ['/#/entrenar/prueba-audio', 'Prueba de audio con tu guitarra'],
     ['/#/progreso', 'Progreso'],
+    ['/#/plec', 'Plec'],
     ['/#/perfil', 'Perfil y ajustes'],
+    ['/#/canciones/song_original_001', /Paseo por las cuerdas/],
+    ['/#/leccion/lesson_0001', 'Conoce tu guitarra'],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
@@ -43,17 +46,17 @@ test('todas las secciones cargan y todos los botones tienen nombre', async ({ pa
 test('el metrónomo arranca y se para', async ({ page }) => {
   await onboard(page);
   await page.goto('/#/entrenar/metronomo');
-  await page.getByRole('button', { name: '▶ Empezar' }).click();
+  await page.getByRole('button', { name: 'Empezar' }).click();
   await expect(page.locator('.beat-dot[data-on="true"]')).toHaveCount(1, { timeout: 3000 });
-  await page.getByRole('button', { name: '⏸ Parar' }).click();
+  await page.getByRole('button', { name: 'Parar' }).click();
   await expect(page.locator('.beat-dot[data-on="true"]')).toHaveCount(0);
 });
 
 test('micrófono simulado: el afinador reconoce una cuerda real del archivo', async ({ page }) => {
   await onboard(page);
   await page.goto('/#/entrenar/afinador');
-  await page.getByRole('button', { name: '🎤 Activar micrófono' }).click();
-  await expect(page.getByText('🎤 Escuchando · nada se graba')).toBeVisible();
+  await page.getByRole('button', { name: 'Activar micrófono' }).click();
+  await expect(page.getByText('Escuchando · nada se graba')).toBeVisible();
   // El archivo toca las seis cuerdas en bucle: alguna debe aparecer con su nombre.
   await expect(page.getByText(/Oigo (Mi|La|Re|Sol|Si)/)).toBeVisible({ timeout: 20_000 });
 });
@@ -62,7 +65,7 @@ test('micrófono simulado: la prueba guiada reconoce las 6 cuerdas', async ({ pa
   test.skip(info.project.name !== 'escritorio', 'basta con un proyecto');
   await onboard(page);
   await page.goto('/#/entrenar/prueba-audio');
-  await page.getByRole('button', { name: '🎤 Activar micrófono' }).click();
+  await page.getByRole('button', { name: 'Activar micrófono' }).click();
   await page.getByRole('button', { name: 'Empezar la prueba' }).click();
   await expect(page.getByRole('heading', { name: /Cuerda 6\.ª al aire/ })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(/de 6 cuerdas reconocidas/)).toBeVisible({ timeout: 75_000 });
@@ -85,10 +88,12 @@ test('micrófono simulado: la lección 1 verifica la primera nota por audio', as
   await page.getByRole('button', { name: 'Comprobar' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Entendido' }).click();
-  await page.getByRole('button', { name: '🎤 Activar micrófono' }).click();
+  await page.getByRole('button', { name: 'Activar micrófono' }).click();
   await expect(page.getByText(/¡Te he oído!/)).toBeVisible({ timeout: 25_000 });
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByRole('heading', { name: '¡Lección completada!' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¡Muy bien!' })).toBeVisible();
+  await page.getByText('Habilidades de esta lección').click();
   await expect(page.getByText('Verificada por audio')).toBeVisible();
+  await page.screenshot({ path: `test-results/shots/leccion-superada.png`, fullPage: true });
   await page.screenshot({ path: 'test-results/shots/leccion-completada.png', fullPage: true });
 });

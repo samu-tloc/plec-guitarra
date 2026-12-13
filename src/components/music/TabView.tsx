@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { TabBar, TimeSignature } from '../../domain/music/tablature';
 import { flattenEvents } from '../../domain/music/tablature';
 import { STANDARD_TUNING } from '../../domain/music/tuning';
@@ -13,7 +14,18 @@ import './music.css';
 export function TabView({ bars, timeSignature, currentBeat = null, notation = 'both', label }: {
   bars: TabBar[]; timeSignature: TimeSignature; currentBeat?: number | null; notation?: ChordNotation; label: string;
 }) {
-  const beatW = 44, left = 46, top = 34, gapY = 18;
+  const beatW = 56, left = 46, top = 34, gapY = 20;
+  const scroller = useRef<HTMLDivElement>(null);
+  // Sigue al metrónomo: mantiene el pulso actual a un tercio del ancho visible.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || currentBeat === null) return;
+    const x = left + Math.max(0, currentBeat) * beatW;
+    const target = Math.max(0, x - el.clientWidth / 3);
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof el.scrollTo === 'function') el.scrollTo({ left: target, behavior: reduce ? 'auto' : 'smooth' });
+    else el.scrollLeft = target;
+  }, [currentBeat]);
   const total = bars.length * timeSignature.beatsPerBar;
   const width = left + total * beatW + 16;
   const height = top + gapY * 5 + 34;
@@ -25,7 +37,7 @@ export function TabView({ bars, timeSignature, currentBeat = null, notation = 'b
     )
     .join(', ');
   return (
-    <div className="tab-scroll">
+    <div className="tab-scroll" ref={scroller}>
       <svg className="tab-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}. ${textAlt}.`}>
         {currentBeat !== null && currentBeat >= 0 && currentBeat < total && (
           <rect x={left + currentBeat * beatW - 4} y={6} width={beatW} height={height - 12} rx={10} fill="var(--c-sun-soft)" stroke="var(--c-sun)" strokeWidth={2} />

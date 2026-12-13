@@ -6,6 +6,7 @@ import { localDateKey } from '../../domain/gamification/dates';
 import { LESSONS } from '../../data/lessons/lessons';
 import { SONGS } from '../../data/songs/songs';
 import type { PracticeSession } from '../../types/models';
+import { Icon, type IconName } from '../../components/ui/Icon';
 
 function lastDays(n: number, from: Date): string[] {
   return Array.from({ length: n }, (_, i) => {
@@ -37,12 +38,12 @@ export function ProgressPage() {
       </header>
       {empty && <p className="card">Todavía no hay práctica registrada. Completa tu primera lección y aquí verás tu evolución.</p>}
       <div className="grid-2">
-        <Stat icon="🔥" value={streak} label={`racha actual (récord ${progress.longestStreak})`} />
-        <Stat icon="⭐" value={progress.xp} label="XP total" />
-        <Stat icon="⏱" value={totalMinutes} label="minutos de práctica" />
-        <Stat icon="📅" value={activeDays} label="días activos" />
-        <Stat icon="📘" value={`${lessonsDone}/${LESSONS.length}`} label="lecciones completadas" />
-        <Stat icon="🎸" value={`${songsPracticed}/${SONGS.length}`} label="piezas practicadas" />
+        <Stat icon="flame" value={streak} label={`racha actual (récord ${progress.longestStreak})`} />
+        <Stat icon="fans" value={progress.xp} label="fans" />
+        <Stat icon="clock" value={totalMinutes} label="minutos de práctica" />
+        <Stat icon="calendar" value={activeDays} label="días activos" />
+        <Stat icon="book" value={`${lessonsDone}/${LESSONS.length}`} label="lecciones completadas" />
+        <Stat icon="guitar" value={`${songsPracticed}/${SONGS.length}`} label="piezas practicadas" />
       </div>
 
       <section className="card stack-sm" aria-label="Últimos 14 días">
@@ -56,7 +57,7 @@ export function ProgressPage() {
             return (
               <div key={k} title={`${k}: ${mins} min`} aria-label={`${Number(day)}/${Number(m)}: ${ok ? 'cuenta para la racha' : mins > 0 ? `${mins} minutos` : 'sin práctica'}`} role="img"
                 style={{ aspectRatio: '1', borderRadius: 10, display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 'var(--fs-xs)',
-                  background: ok ? 'var(--c-teal)' : mins > 0 ? 'var(--c-teal-soft)' : 'var(--c-surface-2)', color: ok ? '#fff' : 'var(--c-ink-soft)',
+                  background: ok ? 'var(--c-green)' : mins > 0 ? 'var(--c-teal-soft)' : 'var(--c-paper)', color: ok ? 'var(--c-cream)' : 'var(--c-ink-soft)',
                   outline: k === today ? '3px solid var(--c-primary)' : undefined }}>
                 {Number(day)}
               </div>
@@ -86,11 +87,11 @@ export function ProgressPage() {
   );
 }
 
-function Stat({ icon, value, label }: { icon: string; value: number | string; label: string }) {
+function Stat({ icon, value, label }: { icon: IconName; value: number | string; label: string }) {
   return (
     <div className="card center">
-      <div aria-hidden="true" style={{ fontSize: '1.5rem' }}>{icon}</div>
-      <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 900 }}>{value}</div>
+      <div style={{ color: 'var(--c-green-2)', display: 'flex', justifyContent: 'center' }}><Icon name={icon} size={24} /></div>
+      <div className="display" style={{ fontSize: 'var(--fs-xl)' }}>{value}</div>
       <div className="small muted">{label}</div>
     </div>
   );

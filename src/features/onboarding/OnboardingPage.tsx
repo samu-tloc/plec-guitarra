@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from '../../components/ui/Icon';
 import { Navigate, useNavigate } from 'react-router';
 import { useAppStore } from '../../app/providers/AppStore';
 import { Button } from '../../components/ui/Button';
@@ -44,7 +45,7 @@ export function OnboardingPage() {
         )}
         {step === 1 && (
           <>
-            <span aria-hidden="true" style={{ fontSize: '4rem' }}>🎸</span>
+            <Icon name="guitar" size={64} />
             <h1>Tu guitarra</h1>
             <p style={{ fontSize: 'var(--fs-lg)' }}>Vamos a aprender con una <strong>guitarra eléctrica de seis cuerdas</strong>.</p>
             <Button size="lg" block onClick={next}>Sí, es la mía</Button>

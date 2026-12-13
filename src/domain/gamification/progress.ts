@@ -6,6 +6,9 @@ import {
   REPEAT_LESSON_XP,
   STREAK_MIN_ACTIVE_SECONDS,
   STREAK_MIN_LESSONS,
+  PICKS_DAILY_PRACTICE_CAP,
+  PICKS_FIRST_LESSON,
+  PICKS_REPEAT_LESSON,
 } from './rules';
 
 const emptyDay = (): DayLog => ({ activeSeconds: 0, lessonsCompleted: 0, xp: 0 });
@@ -60,7 +63,9 @@ export interface LessonCompletionInput {
 
 export interface LessonCompletionResult {
   progress: Progress;
+  /** Fans ganados (en el código, xp). */
   xpGained: number;
+  picksGained: number;
   firstTime: boolean;
   streakIncreased: boolean;
 }
@@ -72,9 +77,14 @@ export function completeLesson(progress: Progress, input: LessonCompletionInput)
   const skills = { ...progress.skills };
   for (const s of input.skills) skills[s.id] = upgradeSkill(skills[s.id], s.state);
   const day = dayLog(progress, input.today);
+  // Púas: la primera vez siempre; los repasos dan pocas y con tope diario (ver tour.ts).
+  const usedPractice = day.practicePicks ?? 0;
+  const repeatPicks = firstTime ? 0 : Math.max(0, Math.min(PICKS_REPEAT_LESSON, PICKS_DAILY_PRACTICE_CAP - usedPractice));
+  const picksGained = firstTime ? PICKS_FIRST_LESSON : repeatPicks;
   let next: Progress = {
     ...progress,
     xp: progress.xp + xpGained,
+    picks: progress.picks + picksGained,
     skills,
     lessons: {
       ...progress.lessons,
@@ -86,14 +96,19 @@ export function completeLesson(progress: Progress, input: LessonCompletionInput)
     },
     days: {
       ...progress.days,
-      [input.today]: { ...day, lessonsCompleted: day.lessonsCompleted + 1, xp: day.xp + xpGained },
+      [input.today]: {
+        ...day,
+        lessonsCompleted: day.lessonsCompleted + 1,
+        xp: day.xp + xpGained,
+        ...(repeatPicks > 0 ? { practicePicks: usedPractice + repeatPicks } : {}),
+      },
     },
   };
   const before = next.currentStreak;
   const beforeDate = next.lastPracticeLocalDate;
   next = applyStreak(next, input.today);
   const streakIncreased = next.lastPracticeLocalDate !== beforeDate || next.currentStreak !== before;
-  return { progress: next, xpGained, firstTime, streakIncreased };
+  return { progress: next, xpGained, picksGained, firstTime, streakIncreased };
 }
 
 export function recordSongPractice(progress: Progress, songId: string, now: Date): Progress {

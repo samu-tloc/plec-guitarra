@@ -149,7 +149,7 @@ export function AudioValidationPage() {
   return (
     <div className="stack">
       <PageHeader title="Prueba de audio con tu guitarra" backTo="/entrenar" />
-      <Notice tone="info" icon="🧪">
+      <Notice tone="info" icon="beta">
         <p>Esta prueba comprueba <strong>de verdad</strong> si la app reconoce tu guitarra en tu sala. Solo guarda números (detectada o no, tiempo y precisión); nunca audio.</p>
         <p className="small">Mientras no la superes, las funciones de audio aparecen como «Beta».</p>
       </Notice>
@@ -190,7 +190,7 @@ export function AudioValidationPage() {
           <p style={{ fontSize: 'var(--fs-lg)', fontWeight: 800, margin: 0 }}>{target.nameEs} · {target.pitchClass} ({target.description})</p>
           <p className="small">Tócala varias veces y déjala sonar. Avanzaré solo cuando la reconozca, o a los {STRING_TIMEOUT_S} s.</p>
           <MicPanel mic={mic} compact>
-            <p className="small" style={{ margin: 0, fontWeight: 700 }}>{recognized ? '✅ Reconocida. Un momento…' : msg.text}</p>
+            <p className="small" style={{ margin: 0, fontWeight: 700 }}>{recognized ? '✓ Reconocida. Un momento…' : msg.text}</p>
           </MicPanel>
           <div className="progress-bar" aria-hidden="true"><div className="progress-bar__fill" style={{ width: `${Math.min(100, (elapsed / STRING_TIMEOUT_S) * 100)}%` }} /></div>
           <Button variant="secondary" onClick={() => finishString(false)}>No la reconoce: saltar</Button>
@@ -221,7 +221,7 @@ export function AudioValidationPage() {
           <h2 style={{ fontSize: 'var(--fs-md)' }}>Pruebas anteriores</h2>
           {audioValidationRuns.slice(-3).reverse().map((run, i) => (
             <p key={i} className="small" style={{ margin: 0 }}>
-              {new Date(run.finishedAt).toLocaleString('es-ES')} · {run.strings.filter((s) => s.detected).length}/6 cuerdas · {isFullValidation(run) ? '✅ superada' : '⚠️ incompleta'}
+              {new Date(run.finishedAt).toLocaleString('es-ES')} · {run.strings.filter((s) => s.detected).length}/6 cuerdas · {isFullValidation(run) ? '✓ superada' : 'incompleta'}
             </p>
           ))}
         </section>
@@ -244,7 +244,7 @@ function ValidationTable({ run }: { run: AudioValidationRun }) {
           {run.strings.map((s) => (
             <tr key={s.stringNumber} style={{ borderTop: '1px solid var(--c-line)' }}>
               <td>{s.stringNumber}.ª</td>
-              <td>{s.detected ? '✅ Sí' : '❌ No'}</td>
+              <td>{s.detected ? '✓ Sí' : '✕ No'}</td>
               <td>{s.secondsToDetect != null ? `${s.secondsToDetect} s` : '–'}</td>
               <td>{s.meanCents != null ? `${s.meanCents} c` : '–'}</td>
               <td>{s.meanConfidence != null ? `${Math.round(s.meanConfidence * 100)} %` : '–'}</td>
