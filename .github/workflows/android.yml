@@ -31,7 +31,13 @@ jobs:
       - id: key
         env:
           KEY: ${{ secrets.PLEC_KEYSTORE_BASE64 || secrets.LEC_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.PLEC_KEYSTORE_PASSWORD || secrets.LEC_KEYSTORE_PASSWORD }}
         run: |
+          if [ -n "$KEY" ] && [ -z "$PW" ]; then
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "::error::Está la clave pero falta el secreto PLEC_KEYSTORE_PASSWORD (su contraseña)."
+            exit 1
+          fi
           if [ -n "$KEY" ]; then echo "has_key=true" >> "$GITHUB_OUTPUT"; else
             echo "has_key=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Falta el secreto PLEC_KEYSTORE_BASE64: no se compila la APK. Sin una firma fija no se podría actualizar la app sin perder el progreso."
