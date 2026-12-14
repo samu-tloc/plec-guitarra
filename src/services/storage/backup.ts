@@ -86,5 +86,5 @@ export async function restoreBackup(repos: Repositories, backup: Backup): Promis
 
 export function backupFileName(now = new Date()): string {
   const d = now.toISOString().slice(0, 10);
-  return `squier-copia-${d}.json`;
+  return `plec-copia-${d}.json`;
 }

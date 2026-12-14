@@ -1,17 +1,18 @@
 /**
- * Marca centralizada. Cambia aquí el nombre visible antes de cualquier publicación.
+ * Marca centralizada. Cambia aquí el nombre visible.
  *
- * "Squier" es una marca registrada de Fender Musical Instruments Corporation.
- * Se usa solo como nombre de trabajo privado (la guitarra del usuario es una Squier).
- * No usar logotipos de Fender/Squier ni sugerir afiliación oficial.
+ * 14/12/2026: Samuel eligió publicar con el nombre neutro «Plec» (sin la marca Squier,
+ * que pertenece a Fender). No usar logotipos de marcas de guitarras ni sugerir afiliación.
+ * Los identificadores internos (base de datos «squier-guitarra», copias de seguridad)
+ * NO cambian, para conservar el progreso guardado.
  */
 export const BRAND = {
-  appName: 'Squier',
-  appTagline: 'Tu guitarra, desde el primer día',
+  appName: 'Plec',
+  appTagline: 'Aprende guitarra desde el primer día',
   mascotName: 'Plec',
-  isWorkingName: true,
+  isWorkingName: false,
   trademarkNotice:
-    '«Squier» es una marca de Fender. Aquí es solo un nombre de trabajo privado: esta app no está afiliada, patrocinada ni aprobada por Fender.',
+    'App independiente para aprender guitarra eléctrica. No está afiliada a ningún fabricante de guitarras.',
 } as const;
 
 export type Brand = typeof BRAND;
