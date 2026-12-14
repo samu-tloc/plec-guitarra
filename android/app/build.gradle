@@ -14,8 +14,8 @@ android {
         applicationId "app.plec.guitarra"
         minSdkVersion rootProject.ext.minSdkVersion
         // En GitHub Actions se numera cada compilación para que Android acepte la actualización.
-        versionCode (System.getenv("PLEC_VERSION_CODE") ?: "1").toInteger()
-        versionName System.getenv("PLEC_VERSION_NAME") ?: "1.0"
+        versionCode = (System.getenv("PLEC_VERSION_CODE") ?: "1").toInteger()
+        versionName = (System.getenv("PLEC_VERSION_NAME") ?: "1.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -29,10 +29,10 @@ android {
     signingConfigs {
         if (keystorePath) {
             plec {
-                storeFile file(keystorePath)
-                storePassword System.getenv("PLEC_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("PLEC_KEY_ALIAS")
-                keyPassword System.getenv("PLEC_KEY_PASSWORD")
+                storeFile = file(keystorePath)
+                storePassword = (System.getenv("PLEC_KEYSTORE_PASSWORD") ?: "")
+                keyAlias = (System.getenv("PLEC_KEY_ALIAS") ?: "plec")
+                keyPassword = (System.getenv("PLEC_KEY_PASSWORD") ?: System.getenv("PLEC_KEYSTORE_PASSWORD") ?: "")
             }
         }
     }
