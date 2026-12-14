@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Plec</string>
+    <string name="title_activity_main">Plec</string>
+    <string name="package_name">app.plec.guitarra</string>
+    <string name="custom_url_scheme">app.plec.guitarra</string>
+</resources>

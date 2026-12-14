@@ -1,0 +1,83 @@
+# Compila la APK de Android (Capacitor) en cada cambio de main y la publica
+# como «Release» descargable. Enlace fijo a la última versión:
+#   https://github.com/<usuario>/<repo>/releases/latest/download/plec.apk
+#
+# Necesita dos secretos del repositorio (Settings → Secrets and variables → Actions):
+#   PLEC_KEYSTORE_BASE64   clave de firma (archivo .p12 en base64)
+#   PLEC_KEYSTORE_PASSWORD su contraseña
+# Siempre la MISMA clave: así cada APK nueva se instala encima de la anterior
+# y Android conserva el progreso.
+name: Compilar APK de Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      has_key: ${{ steps.key.outputs.has_key }}
+    steps:
+      - id: key
+        env:
+          KEY: ${{ secrets.PLEC_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEY" ]; then echo "has_key=true" >> "$GITHUB_OUTPUT"; else
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Falta el secreto PLEC_KEYSTORE_BASE64: no se compila la APK. Sin una firma fija no se podría actualizar la app sin perder el progreso."
+          fi
+
+  apk:
+    needs: check
+    if: needs.check.outputs.has_key == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Preparar la clave de firma
+        run: echo "${{ secrets.PLEC_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/plec-release.p12"
+      - name: Compilar APK firmada
+        working-directory: android
+        env:
+          PLEC_KEYSTORE_PATH: ${{ runner.temp }}/plec-release.p12
+          PLEC_KEYSTORE_PASSWORD: ${{ secrets.PLEC_KEYSTORE_PASSWORD }}
+          PLEC_KEY_ALIAS: plec
+          PLEC_KEY_PASSWORD: ${{ secrets.PLEC_KEYSTORE_PASSWORD }}
+          PLEC_VERSION_CODE: ${{ github.run_number }}
+          PLEC_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/plec.apk"
+          rm -f "$RUNNER_TEMP/plec-release.p12"
+      - name: Publicar la APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-${{ github.run_number }}"
+          gh release create "$TAG" "$RUNNER_TEMP/plec.apk" \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "Plec para Android · versión 1.0.${{ github.run_number }}" \
+            --notes "APK de uso personal. Instálala encima de la anterior: el progreso se conserva." \
+            --latest

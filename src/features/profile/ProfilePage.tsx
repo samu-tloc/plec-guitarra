@@ -10,6 +10,7 @@ import type { DailyGoalMinutes } from '../../types/models';
 import { formatChordName } from '../../domain/music/chords';
 import type { ChordNotation } from '../../domain/music/notes';
 import { Mascot } from '../../components/mascot/Mascot';
+import { saveTextFile } from '../../services/platform/saveTextFile';
 
 export function ProfilePage() {
   const { settings, updateSettings, repos, reload } = useAppStore();
@@ -20,14 +21,12 @@ export function ProfilePage() {
 
   const exportData = async () => {
     const backup = await createBackup(repos);
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = backupFileName();
-    a.click();
-    URL.revokeObjectURL(url);
-    setMessage({ tone: 'success', text: 'Copia descargada. Guárdala donde quieras: contiene tu progreso y ajustes (no contiene audio).' });
+    const result = await saveTextFile(backupFileName(), JSON.stringify(backup, null, 2), 'application/json');
+    if (result === 'cancelled') {
+      setMessage({ tone: 'warning', text: 'No se ha guardado la copia: cerraste el menú sin elegir dónde guardarla.' });
+      return;
+    }
+    setMessage({ tone: 'success', text: result === 'shared' ? 'Copia lista. Guárdala en un sitio seguro: contiene tu progreso y ajustes (no contiene audio).' : 'Copia descargada. Guárdala donde quieras: contiene tu progreso y ajustes (no contiene audio).' });
   };
 
   const onFile = async (file: File | undefined) => {
