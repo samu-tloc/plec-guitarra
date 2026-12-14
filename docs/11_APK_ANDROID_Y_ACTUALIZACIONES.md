@@ -20,7 +20,7 @@ Estado: 14/12/2026. Uso personal (no se publica en Google Play).
 - Todas las APK se firman con la **misma clave** (`plec-release.p12`, alias `plec`).
   Con la misma firma Android permite instalar encima y **conserva el progreso**.
 - La clave **no está en el repositorio** (es público). Vive en dos secretos de GitHub:
-  `PLEC_KEYSTORE_BASE64` y `PLEC_KEYSTORE_PASSWORD`. Copia de respaldo privada en los archivos del proyecto.
+  `PLEC_KEYSTORE_BASE64` y `PLEC_KEYSTORE_PASSWORD` (en el repo se guardaron como `LEC_KEYSTORE_*`; el workflow acepta ambos). Copia de respaldo privada en los archivos del proyecto.
 - Si los secretos faltan, el workflow avisa y no compila (no genera APK con otra firma).
 - Si la clave se pierde, las siguientes APK no podrán instalarse encima: habría que
   exportar el progreso, desinstalar e importar.
@@ -46,6 +46,6 @@ Estado: 14/12/2026. Uso personal (no se publica en Google Play).
 
 ## Pendiente / no verificado
 
-- La APK no se ha podido instalar en un móvil desde aquí: falta probarla en el Android de Samuel
+- Primera APK: Release apk-4 (1.0.4), firmada con la clave fija (certificado comprobado). Falta instalarla en el Android de Samuel
   (arranque, micrófono, exportar/importar).
 - Iconos y pantalla de inicio generados a partir de Plec (`android/app/src/main/res`).
