@@ -13,6 +13,14 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: '#f3ead6',
   },
+  plugins: {
+    SystemBars: {
+      // Pantalla completa con márgenes seguros vía CSS (--safe-area-inset-*).
+      insetsHandling: 'css',
+      // Fondo claro: iconos oscuros en la barra de estado, también con el móvil en modo oscuro.
+      style: 'LIGHT',
+    },
+  },
 };
 
 export default config;

@@ -1,15 +1,17 @@
 .shell { min-height: 100dvh; display: flex; flex-direction: column; }
 .topbar {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
-  gap: var(--space-3); padding: 10px var(--space-4); background: rgba(243, 234, 214, 0.94);
+  gap: var(--space-3); background: rgba(243, 234, 214, 0.94);
+  /* En la APK la app ocupa toda la pantalla: dejar sitio a la barra de estado de Android. */
+  padding: calc(10px + var(--inset-top)) calc(var(--space-4) + var(--inset-right)) 10px calc(var(--space-4) + var(--inset-left));
   backdrop-filter: blur(10px);
 }
 .brand { font-family: var(--font-display); font-variation-settings: 'SOFT' 100, 'WONK' 1; font-weight: 600; font-size: 1.4rem; color: var(--c-ink); text-decoration: none; }
 .topbar__gear { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--c-ink-soft); }
-.content { flex: 1; width: 100%; max-width: var(--maxw); margin: 0 auto; padding: var(--space-2) var(--space-4) calc(var(--nav-h) + var(--space-6)); }
+.content { flex: 1; width: 100%; max-width: var(--maxw); margin: 0 auto; padding: var(--space-2) var(--space-4) calc(var(--nav-h) + var(--inset-bottom) + var(--space-6)); }
 .tabbar {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr);
-  background: var(--c-paper); border-top: 1px solid var(--c-line); padding-bottom: env(safe-area-inset-bottom);
+  background: var(--c-paper); border-top: 1px solid var(--c-line); padding: 0 var(--inset-right) var(--inset-bottom) var(--inset-left);
 }
 .tabbar a {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: var(--nav-h);
@@ -19,11 +21,11 @@
 .tabbar a.active::before { content: ''; position: absolute; top: -1px; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--c-red); }
 @media (min-width: 900px) {
   .shell { flex-direction: row; }
-  .tabbar { position: sticky; top: 0; height: 100dvh; width: 112px; grid-template-columns: 1fr; grid-auto-rows: 88px; align-content: start; border-top: none; border-right: 1px solid var(--c-line); padding-top: 72px; }
+  .tabbar { position: sticky; top: 0; height: 100dvh; width: 112px; grid-template-columns: 1fr; grid-auto-rows: 88px; align-content: start; border-top: none; border-right: 1px solid var(--c-line); padding-top: calc(72px + var(--inset-top)); }
   .tabbar a.active::before { top: 22%; bottom: 22%; left: -1px; right: auto; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
   .shell__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .content { padding-bottom: var(--space-6); }
 }
-.onboarding { min-height: 100dvh; max-width: 520px; margin: 0 auto; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-5); }
+.onboarding { min-height: 100dvh; max-width: 520px; margin: 0 auto; padding: calc(var(--space-4) + var(--inset-top)) var(--space-4) calc(var(--space-4) + var(--inset-bottom)); display: flex; flex-direction: column; gap: var(--space-5); }
 .onboarding__body { flex: 1; justify-content: center; }
 .loading { min-height: 100dvh; display: grid; place-items: center; }

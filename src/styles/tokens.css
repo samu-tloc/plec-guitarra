@@ -6,6 +6,12 @@
  * Contrastes de texto comprobados para AA.
  */
 :root {
+  /* Márgenes seguros (barra de estado, muesca, barra de gestos). En la APK, Capacitor
+     inyecta --safe-area-inset-*; en el navegador se usa env(). */
+  --inset-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --inset-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --inset-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --inset-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
   /* Paleta base */
   --c-paper: #f3ead6;
   --c-paper-2: #e9dcbf;
