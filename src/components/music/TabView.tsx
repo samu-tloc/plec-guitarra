@@ -57,6 +57,7 @@ export function TabView({ bars, timeSignature, currentBeat = null, notation = 'b
         <line x1={width - 8} x2={width - 8} y1={top} y2={yFor(6)} stroke="var(--c-ink)" strokeWidth={3} />
         {events.map((e, i) => {
           const x = left + e.absoluteBeat * beatW + beatW / 2 - 4;
+          const half = e.absoluteBeat % 1 !== 0;
           if (e.kind === 'note') {
             const y = yFor(e.string);
             return (
@@ -73,13 +74,14 @@ export function TabView({ bars, timeSignature, currentBeat = null, notation = 'b
                 <line x1={x} x2={x} y1={yFor(1) - 4} y2={yFor(6) + 4} stroke="var(--c-ink-soft)" strokeWidth={2} strokeDasharray="3 3" />
                 <rect x={x - 10} y={mid - 10} width={20} height={20} rx={6} fill="var(--c-surface)" stroke="var(--c-ink-soft)" strokeWidth={2} />
                 <text x={x} y={mid + 5} textAnchor="middle" fontSize="13" fontWeight="900" fill="var(--c-ink-soft)">✕</text>
+                <text x={x} y={yFor(6) + 18} textAnchor="middle" fontSize="12" fontWeight="900" fill="var(--c-ink-soft)">{e.direction === 'down' ? '↓' : '↑'}</text>
               </g>
             );
           }
           const showName = i === 0 || events[i - 1]?.kind !== 'chord_strum' || (events[i - 1] as { chordId?: string }).chordId !== e.chordId || e.beat === 0;
           return (
             <g key={i}>
-              <line x1={x} x2={x} y1={yFor(1) - 2} y2={yFor(6) + 2} stroke="var(--c-teal)" strokeWidth={3} strokeLinecap="round" />
+              <line x1={x} x2={x} y1={yFor(1) - 2} y2={yFor(6) + 2} stroke="var(--c-teal)" strokeWidth={half ? 2 : 3} strokeLinecap="round" opacity={half ? 0.8 : 1} />
               <path d={e.direction === 'down' ? `M${x - 5} ${yFor(6) - 4} L${x} ${yFor(6) + 4} L${x + 5} ${yFor(6) - 4}` : `M${x - 5} ${yFor(1) + 4} L${x} ${yFor(1) - 4} L${x + 5} ${yFor(1) + 4}`} fill="none" stroke="var(--c-teal)" strokeWidth={3} strokeLinecap="round" />
               {showName && e.beat === 0 && (
                 <text x={x - 6} y={18} fontSize="12" fontWeight="800" fill="var(--c-teal)">{formatChordName(getChord(e.chordId), notation === 'both' ? 'international' : notation)}</text>
@@ -95,7 +97,7 @@ export function TabView({ bars, timeSignature, currentBeat = null, notation = 'b
 export function TabLegend() {
   return (
     <p className="xsmall muted" style={{ margin: 0 }}>
-      Línea de arriba = 1.ª cuerda (la más fina). Número = traste (0 = al aire). ✕ = rasgueo apagado. Flecha verde = rasgueo del acorde hacia abajo.
+      Línea de arriba = 1.ª cuerda (la más fina). Número = traste (0 = al aire). ✕ = rasgueo apagado. Flecha verde = rasgueo del acorde: hacia abajo (↓) o hacia arriba (↑).
     </p>
   );
 }

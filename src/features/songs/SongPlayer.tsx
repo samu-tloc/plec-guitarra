@@ -8,12 +8,12 @@ import { Segmented } from '../../components/ui/Segmented';
 import { Notice } from '../../components/ui/Notice';
 import { useMetronome } from '../audio/useMetronome';
 import { BeatDots } from '../training/BeatDots';
-import { flattenEvents, totalBeats, type TabEvent } from '../../domain/music/tablature';
+import { eventsInBeat, flattenEvents, totalBeats, type TabEvent } from '../../domain/music/tablature';
 import { formatChordName } from '../../domain/music/chords';
 import type { ChordNotation } from '../../domain/music/notes';
 import { midiAt } from '../../domain/music/tuning';
 import { chordMidis, getChord } from '../../data/chords/chords';
-import { scheduleMutedStrum, schedulePluck, scheduleStrum } from '../../services/audio/referenceTones';
+import { scheduleMutedStrum, schedulePluck, scheduleStrum, scheduleVoice } from '../../services/audio/referenceTones';
 import { useAppStore } from '../../app/providers/AppStore';
 import { usePracticeTimer } from '../../app/providers/usePracticeTimer';
 
@@ -25,6 +25,8 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
   const { settings, markSongPracticed } = useAppStore();
   const [speed, setSpeed] = useState(1);
   const [guide, setGuide] = useState(true);
+  const hasMelody = (song.melody?.length ?? 0) > 0;
+  const [melodyOn, setMelodyOn] = useState(true);
   const [finished, setFinished] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const bars = useMemo(() => song.bars ?? [], [song.bars]);
@@ -35,6 +37,8 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
   const bpm = Math.round(song.tempoBpm * speed);
   const { metronome, running, beat, start, stop, error } = useMetronome({ bpm, beatsPerBar: ts.beatsPerBar, volume: settings.volume });
   const guideRef = useLatest(guide);
+  const melodyRef = useLatest(melodyOn);
+  const melody = useMemo(() => (song.melody ?? []).map((n) => ({ ...n, absoluteBeat: n.beat })), [song.melody]);
   usePracticeTimer(running, 'song', song.id);
 
   useEffect(() => {
@@ -44,17 +48,23 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
   useEffect(() => {
     metronome.setBeatScheduler((b, ctx) => {
       const pieceBeat = b.index - countIn;
-      if (!guideRef.current || pieceBeat < 0) return;
+      if (pieceBeat < 0) return;
       const vol = settings.volume;
-      for (const e of events) {
-        if (e.absoluteBeat !== pieceBeat) continue;
-        if (e.kind === 'note') schedulePluck(ctx, midiAt(e.string, e.fret), b.time, vol, settings.a4Frequency);
-        else if (e.kind === 'mute_strum') scheduleMutedStrum(ctx, b.time, vol);
-        else scheduleStrum(ctx, chordMidis(getChord(e.chordId)), b.time, e.direction, vol, settings.a4Frequency);
+      const spb = 60 / metronome.options.bpm;
+      if (melodyRef.current) {
+        for (const n of eventsInBeat(melody, pieceBeat)) scheduleVoice(ctx, n.midi, b.time + n.offset * spb, n.duration * spb, vol, settings.a4Frequency);
+      }
+      if (!guideRef.current) return;
+      // Incluye los medios pulsos (p. ej. el rasgueo hacia arriba entre clics).
+      for (const e of eventsInBeat(events, pieceBeat)) {
+        const t = b.time + e.offset * spb;
+        if (e.kind === 'note') schedulePluck(ctx, midiAt(e.string, e.fret), t, vol, settings.a4Frequency);
+        else if (e.kind === 'mute_strum') scheduleMutedStrum(ctx, t, vol * (e.direction === 'up' ? 0.7 : 1));
+        else scheduleStrum(ctx, chordMidis(getChord(e.chordId)), t, e.direction, vol * (e.direction === 'up' ? 0.75 : 1), settings.a4Frequency);
       }
     });
     return () => metronome.setBeatScheduler(null);
-  }, [metronome, events, countIn, settings.volume, settings.a4Frequency, guideRef]);
+  }, [metronome, events, melody, countIn, settings.volume, settings.a4Frequency, guideRef, melodyRef]);
 
   const pieceBeat = running && beat ? beat.index - countIn : null;
 
@@ -77,10 +87,25 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
     void start(0);
   };
 
-  // Qué toca ahora y qué viene después, en grande.
-  const nowIdx = pieceBeat !== null && pieceBeat >= 0 ? events.findIndex((e) => pieceBeat >= e.absoluteBeat && pieceBeat < e.absoluteBeat + e.duration) : -1;
-  const nowEvent = nowIdx >= 0 ? events[nowIdx] : null;
-  const nextEvent = nowIdx >= 0 ? events[nowIdx + 1] ?? null : events[0] ?? null;
+  // Qué toca ahora y qué viene después, en grande. Se agrupa por pulso: un
+  // rasgueo abajo + arriba dentro del mismo pulso se muestra como «↓↑».
+  const beatGroups = useMemo(() => {
+    const groups: { beat: number; events: TabEvent[] }[] = [];
+    for (const e of events) {
+      const b = Math.floor(e.absoluteBeat);
+      const last = groups[groups.length - 1];
+      if (last && last.beat === b) last.events.push(e);
+      else groups.push({ beat: b, events: [e] });
+    }
+    return groups;
+  }, [events]);
+  const nowIdx = pieceBeat !== null && pieceBeat >= 0 ? beatGroups.findIndex((g, i) => pieceBeat >= g.beat && pieceBeat < (beatGroups[i + 1]?.beat ?? total)) : -1;
+  const nowEvent = nowIdx >= 0 ? beatGroups[nowIdx]!.events : null;
+  const nextEvent = nowIdx >= 0 ? beatGroups[nowIdx + 1]?.events ?? null : beatGroups[0]?.events ?? null;
+  const currentBar = pieceBeat !== null && pieceBeat >= 0 ? Math.floor(pieceBeat / ts.beatsPerBar) : -1;
+  const hasLyrics = bars.some((b) => b.lyric);
+  const lyricNow = hasLyrics ? (currentBar >= 0 ? bars[currentBar]?.lyric : bars[0]?.lyric) ?? '' : null;
+  const lyricNext = hasLyrics ? bars[currentBar + 1]?.lyric ?? '' : null;
 
   const confirm = () => {
     setConfirmed(true);
@@ -93,8 +118,14 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
       <div ref={stageRef} className="card card--stage stage stack-sm" style={{ padding: 'var(--space-3)', scrollMarginTop: 72 }}>
         <div className="now-next" aria-live="polite">
           <EventBox title={nowEvent ? 'Ahora' : running ? 'Preparado' : 'Empiezas con'} event={nowEvent ?? (running ? null : nextEvent)} notation={settings.chordNotation} countdown={running && pieceBeat !== null && pieceBeat < 0 ? countIn + pieceBeat + 1 : null} highlight />
-          <EventBox title="Después" event={nowEvent ? nextEvent : running ? events[0] ?? null : events[1] ?? null} notation={settings.chordNotation} />
+          <EventBox title="Después" event={nowEvent ? nextEvent : running ? beatGroups[0]?.events ?? null : beatGroups[1]?.events ?? null} notation={settings.chordNotation} />
         </div>
+        {lyricNow !== null && (
+          <p className="stage__lyric" aria-live="off">
+            <span className="stage__lyric-now">{lyricNow || '…'}</span>
+            {lyricNext && <span className="stage__lyric-next">{lyricNext}</span>}
+          </p>
+        )}
         <TabView bars={bars} timeSignature={ts} currentBeat={pieceBeat} notation={settings.chordNotation} label={`Tablatura de ${song.title}`} />
         <BeatDots beatsPerBar={ts.beatsPerBar} current={running && beat ? beat.beatInBar : null} />
         <p className="center label" style={{ margin: 0, opacity: 0.85 }}>
@@ -115,6 +146,12 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
           <input type="checkbox" checked={guide} onChange={(e) => setGuide(e.target.checked)} style={{ width: 22, height: 22, flex: 'none' }} />
           Guía sonora (la app toca contigo con sonido sintetizado)
         </label>
+        {hasMelody && (
+          <label className="row" style={{ minHeight: 44, textAlign: 'left', flexWrap: 'nowrap' }}>
+            <input type="checkbox" checked={melodyOn} onChange={(e) => setMelodyOn(e.target.checked)} style={{ width: 22, height: 22, flex: 'none' }} />
+            Melodía de la canción (suena de fondo mientras acompañas)
+          </label>
+        )}
       </div>
       <Notice tone="info" icon="compass">
         <strong>Práctica guiada.</strong> La app marca el tempo y te muestra qué tocar; en esta pieza todavía no escucha ni evalúa lo que tocas.
@@ -135,13 +172,15 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
   );
 }
 
-function describe(e: TabEvent, notation: ChordNotation): { big: string; text: string } {
+function describe(group: TabEvent[], notation: ChordNotation): { big: string; text: string } {
+  const e = group[0]!;
+  const arrows = group.map((x) => (x.kind === 'note' ? '' : x.direction === 'down' ? '↓' : '↑')).join('');
   if (e.kind === 'note') return { big: `${e.string}`, text: e.fret === 0 ? `Cuerda ${e.string}.ª al aire` : `Cuerda ${e.string}.ª, traste ${e.fret}` };
-  if (e.kind === 'mute_strum') return { big: '✕', text: 'Rasgueo apagado («chk»)' };
-  return { big: formatChordName(getChord(e.chordId), 'international'), text: `Rasguea ${formatChordName(getChord(e.chordId), notation)} ${e.direction === 'down' ? '↓' : '↑'}` };
+  if (e.kind === 'mute_strum') return { big: group.length > 1 ? `✕${arrows}` : '✕', text: group.length > 1 ? `Apagado ${arrows} («chk-chk»)` : 'Rasgueo apagado («chk»)' };
+  return { big: formatChordName(getChord(e.chordId), 'international'), text: `Rasguea ${formatChordName(getChord(e.chordId), notation)} ${arrows}` };
 }
 
-function EventBox({ title, event, notation, highlight, countdown }: { title: string; event: TabEvent | null; notation: ChordNotation; highlight?: boolean; countdown?: number | null }) {
+function EventBox({ title, event, notation, highlight, countdown }: { title: string; event: TabEvent[] | null; notation: ChordNotation; highlight?: boolean; countdown?: number | null }) {
   const d = event ? describe(event, notation) : null;
   return (
     <div className={`event-box${highlight ? ' event-box--now' : ''}`}>

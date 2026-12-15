@@ -34,3 +34,7 @@
 .stage .stage__play.btn--secondary { background: var(--c-cream); }
 .stage .beat-dot[data-on='true'] { background: var(--c-amber); }
 .stage .beat-dot[data-on='true'][data-accent='true'] { background: var(--c-brass-hi); }
+/* Letra de la canción: el verso actual grande y el siguiente debajo. */
+.stage__lyric { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-height: 3.2em; }
+.stage__lyric-now { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; color: var(--c-cream); line-height: 1.2; }
+.stage__lyric-next { font-size: 0.9rem; color: var(--c-cream); opacity: 0.6; }

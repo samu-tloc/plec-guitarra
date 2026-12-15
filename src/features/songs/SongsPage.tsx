@@ -15,7 +15,7 @@ export function SongsPage() {
     <div className="stack">
       <header>
         <h1>Canciones</h1>
-        <p className="muted">Piezas originales creadas para esta app, pensadas para lo que ya sabes tocar. Cada lección nueva desbloquea música nueva.</p>
+        <p className="muted">Piezas originales de la app y canciones tradicionales de dominio público, pensadas para lo que ya sabes tocar. Cada lección nueva desbloquea música nueva.</p>
       </header>
       <div className="stack-sm">
         {SONGS.map((s) => {

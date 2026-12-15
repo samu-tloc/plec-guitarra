@@ -1,4 +1,4 @@
-import type { TabBar, TimeSignature } from '../domain/music/tablature';
+import type { MelodyNote, TabBar, TimeSignature } from '../domain/music/tablature';
 import type { SkillState } from '../domain/learning/skills';
 
 export type IllustrationId = 'guitar_parts' | 'strings' | 'posture' | 'pick_grip' | 'tab_explained' | 'muted_strum' | 'volume_safety';
@@ -22,6 +22,8 @@ export interface Song {
   howToPlay: string[];
   /** Solo para piezas originales/licenciadas: contenido mostrable en la app. */
   bars?: TabBar[];
+  /** Melodía de la canción (opcional): la app la toca de fondo para que suene a canción. */
+  melody?: MelodyNote[];
   embeddedContentAllowed: boolean;
   /** Lección que la desbloquea (o null si está disponible desde el inicio). */
   unlockedByLessonId: string | null;

@@ -9,6 +9,21 @@ export type TabEvent =
 
 export interface TabBar {
   events: TabEvent[];
+  /** Letra que se canta en este compás (solo en canciones con letra de dominio público). */
+  lyric?: string;
+}
+
+/** Nota de la melodía que la app puede tocar de fondo mientras acompañas. */
+export interface MelodyNote {
+  /** Pulso absoluto desde el inicio de la pieza (admite medios pulsos). */
+  beat: number;
+  duration: number;
+  midi: number;
+}
+
+/** Eventos que empiezan dentro del pulso [beat, beat + 1), con su desfase en pulsos. */
+export function eventsInBeat<T extends { absoluteBeat: number }>(events: T[], beat: number): Array<T & { offset: number }> {
+  return events.filter((e) => e.absoluteBeat >= beat && e.absoluteBeat < beat + 1).map((e) => ({ ...e, offset: e.absoluteBeat - beat }));
 }
 
 export interface TimeSignature {

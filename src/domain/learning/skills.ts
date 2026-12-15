@@ -29,6 +29,10 @@ export const SKILLS: SkillDefinition[] = [
   { id: 'steady_pulse', name: 'Pulso constante', description: 'Tocar a la vez que el metrónomo sin acelerar ni frenar.', audioVerifiable: false },
   { id: 'muted_strum', name: 'Rasgueo apagado', description: 'Rasguear con las cuerdas apagadas para marcar el ritmo.', audioVerifiable: false },
   { id: 'chord_Em', name: 'Acorde Mi menor · Em', description: 'Primer acorde: dos dedos y seis cuerdas.', audioVerifiable: false },
+  { id: 'chord_Am', name: 'Acorde La menor · Am', description: 'Tres dedos y cinco cuerdas: la 6.ª no suena.', audioVerifiable: false },
+  { id: 'chord_change_Em_Am', name: 'Cambio Em ↔ Am', description: 'Pasar de Mi menor a La menor a tiempo, sin parar el ritmo.', audioVerifiable: false },
+  { id: 'strum_down_up', name: 'Rasgueo abajo-arriba', description: 'La mano como un péndulo: abajo en el pulso, arriba entre pulsos.', audioVerifiable: false },
+  { id: 'first_song', name: 'Tu primera canción', description: 'Acompañar una canción conocida de principio a fin.', audioVerifiable: false },
 ];
 
 export function getSkill(id: string): SkillDefinition | undefined {

@@ -78,10 +78,12 @@ describe('acordes', () => {
   });
 });
 
-describe('piezas originales', () => {
-  it('todas son originales y mostrables', () => {
+describe('piezas de la app', () => {
+  it('todas son originales o de dominio público verificado, y mostrables', () => {
     for (const s of SONGS) {
-      expect(s.rightsStatus).toBe('original');
+      expect(['original', 'public_domain_verified']).toContain(s.rightsStatus);
+      if (s.rightsStatus === 'original') expect(s.isOriginal).toBe(true);
+      else expect(s.rightsNote).toMatch(/dominio público/);
       expect(s.embeddedContentAllowed).toBe(true);
     }
   });

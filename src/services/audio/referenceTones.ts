@@ -54,3 +54,26 @@ export async function playChord(midis: number[], volume = 0.7, a4 = 440) {
   const ctx = await getAudioContext();
   scheduleStrum(ctx, midis, ctx.currentTime + 0.02, 'down', volume, a4);
 }
+
+/**
+ * Voz de melodía: un tono suave (triangular filtrado), distinto de la guitarra,
+ * para que la melodía de una canción se distinga del acompañamiento.
+ */
+export function scheduleVoice(ctx: AudioContext, midi: number, when: number, seconds: number, volume = 0.5, a4 = 440) {
+  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = midiToFrequency(midi, a4);
+  filter.type = 'lowpass';
+  filter.frequency.value = 2200;
+  const peak = Math.max(0.0001, volume * 0.35);
+  const end = when + Math.max(0.12, seconds * 0.92);
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(peak, when + 0.03);
+  gain.gain.setValueAtTime(peak, Math.max(when + 0.03, end - 0.08));
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+  osc.connect(filter).connect(gain).connect(ctx.destination);
+  osc.start(when);
+  osc.stop(end + 0.02);
+}

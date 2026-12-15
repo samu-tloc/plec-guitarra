@@ -61,4 +61,5 @@ export function chordMidis(chord: ChordShape): number[] {
 /** En qué lección se aprende cada acorde (las que aún no existen indican la fase). */
 export const CHORD_LESSON: Record<string, string> = {
   Em: 'lesson_0005',
+  Am: 'lesson_0006',
 };
