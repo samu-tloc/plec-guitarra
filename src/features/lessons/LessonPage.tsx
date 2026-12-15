@@ -163,7 +163,7 @@ function LessonRunner({ lessonId }: { lessonId: string }) {
         </div>
         <span className="small muted">{index + 1}/{lesson.steps.length}</span>
       </div>
-      <StepView key={index} step={step} onDone={onStepDone} />
+      <div key={index} className="step-enter"><StepView step={step} onDone={onStepDone} /></div>
     </div>
   );
 }

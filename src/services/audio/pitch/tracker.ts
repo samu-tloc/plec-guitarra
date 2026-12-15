@@ -53,6 +53,19 @@ export const DEFAULT_TRACKER_CONFIG: TrackerConfig = {
   maxFrequency: 1400, // traste 22 de la 1.ª cuerda ≈ 1175 Hz
 };
 
+/**
+ * Ajustes por modo de micrófono. Sin amplificador la guitarra eléctrica suena
+ * muy bajo: se baja el umbral de señal y se acepta algo menos de periodicidad,
+ * pero se siguen exigiendo varias lecturas coherentes antes de confirmar una nota.
+ */
+export const MIC_MODE_CONFIG: Record<'unplugged' | 'amp', Partial<TrackerConfig>> = {
+  amp: { minSignalDb: DEFAULT_TRACKER_CONFIG.minSignalDb, signalMarginDb: DEFAULT_TRACKER_CONFIG.signalMarginDb, minConfidence: DEFAULT_TRACKER_CONFIG.minConfidence, noiseConfidence: DEFAULT_TRACKER_CONFIG.noiseConfidence, stableFrames: 3 },
+  unplugged: { minSignalDb: -66, signalMarginDb: 6, minConfidence: 0.72, noiseConfidence: 0.45, stableFrames: 4 },
+};
+
+/** Ganancia digital antes del análisis (×). Sube la señal débil sin tocar el ajuste del sistema. */
+export const MIC_MODE_GAIN: Record<'unplugged' | 'amp', number> = { amp: 1, unplugged: 6 };
+
 export function signalThresholdDb(config: TrackerConfig): number {
   const fromNoise = config.noiseFloorDb === null ? -Infinity : config.noiseFloorDb + config.signalMarginDb;
   return Math.max(config.minSignalDb, fromNoise);

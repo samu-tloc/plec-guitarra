@@ -11,6 +11,7 @@ import { formatChordName } from '../../domain/music/chords';
 import type { ChordNotation } from '../../domain/music/notes';
 import { Mascot } from '../../components/mascot/Mascot';
 import { saveTextFile } from '../../services/platform/saveTextFile';
+import { MicModePicker } from '../audio/MicPanel';
 
 export function ProfilePage() {
   const { settings, updateSettings, repos, reload } = useAppStore();
@@ -77,6 +78,7 @@ export function ProfilePage() {
           <input id="a4" type="range" min={430} max={450} step={1} value={settings.a4Frequency} onChange={(e) => void updateSettings({ a4Frequency: Number(e.target.value) })} />
           <p className="xsmall muted" style={{ margin: 0 }}>Déjalo en 440 Hz salvo que toques con alguien afinado distinto.</p>
         </div>
+        <MicModePicker />
       </section>
 
       <section className="card stack-sm">
@@ -91,8 +93,8 @@ export function ProfilePage() {
       <section className="card stack-sm">
         <h2 style={{ fontSize: 'var(--fs-md)', margin: 0 }}>Tus datos</h2>
         <div className="row">
-          <Button variant="secondary" onClick={() => void exportData()}>⬇️ Descargar copia (JSON)</Button>
-          <Button variant="secondary" onClick={() => fileInput.current?.click()}>⬆️ Restaurar copia</Button>
+          <Button variant="secondary" onClick={() => void exportData()}>Descargar copia (JSON)</Button>
+          <Button variant="secondary" onClick={() => fileInput.current?.click()}>Restaurar copia</Button>
           <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={(e) => void onFile(e.target.files?.[0])} aria-label="Elegir copia de seguridad" />
         </div>
         <Button variant="danger" onClick={() => setConfirmDelete(true)}>Borrar todos mis datos</Button>

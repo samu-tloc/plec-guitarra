@@ -452,7 +452,7 @@ export const LEVELS: Level[] = [
     title: 'Nivel 1 · Acordes y acompañamientos',
     subtitle: 'Mi menor, La menor y tus primeras canciones',
     lessonIds: ['lesson_0005', 'lesson_0006', 'lesson_0007', 'lesson_0008', 'lesson_0009'],
-    comingSoon: ['Repaso y retos con lo aprendido', 'Más canciones tradicionales con Em y Am'],
+    comingSoon: ['Más canciones tradicionales con Em y Am'],
   },
   {
     id: 'level_2',

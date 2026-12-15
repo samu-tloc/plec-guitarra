@@ -21,6 +21,7 @@ import {
   type BuyResult,
   type RewardEvent,
 } from '../../domain/gamification/tour';
+import { CHALLENGE_FANS, CHALLENGE_PICKS, completeChallenge, lessonMeetsChallenge, songMeetsChallenge, todayChallenge } from '../../domain/gamification/challenge';
 
 interface AppStoreValue {
   ready: boolean;
@@ -37,7 +38,8 @@ interface AppStoreValue {
   completeLesson(input: Omit<LessonCompletionInput, 'now' | 'today'>): Promise<LessonCompletionResult & { rewards: RewardEvent[] }>;
   addPractice(kind: PracticeKind, seconds: number, refId?: string, startedAt?: Date): Promise<void>;
   markSkill(skillId: string, state: SkillState): Promise<void>;
-  markSongPracticed(songId: string): Promise<void>;
+  /** Pieza tocada de principio a fin (autoevaluación). speed y guide sirven para el reto del día. */
+  markSongPracticed(songId: string, how?: { speed: number; guide: boolean }): Promise<void>;
   /** Recompensas recién ganadas (local nuevo, regalo, objetivo diario, racha) pendientes de mostrar. */
   rewardEvents: RewardEvent[];
   dismissRewards(): void;
@@ -71,10 +73,8 @@ export function AppStoreProvider({ repos, children, now = () => new Date() }: { 
       setSettings(s);
       const settled = settleRewards(p, localDateKey(nowRef.current()), s.dailyGoalMinutes);
       setProgress(settled.progress);
-      if (settled.events.length) {
-        setRewardEvents((e) => [...e, ...settled.events]);
-        await repos.progress.save(settled.progress);
-      }
+      if (settled.events.length) setRewardEvents((e) => [...e, ...settled.events]);
+      if (settled.progress !== p) await repos.progress.save(settled.progress);
       setAudioValidationRuns(v);
       setLoadError(null);
     } catch (e) {
@@ -130,10 +130,19 @@ export function AppStoreProvider({ repos, children, now = () => new Date() }: { 
       },
       async completeLesson(input) {
         const date = now();
-        const result = completeLessonRule(progressRef.current, { ...input, now: date, today: localDateKey(date) });
+        const day = localDateKey(date);
+        const challenge = todayChallenge(progressRef.current, day);
+        const result = completeLessonRule(progressRef.current, { ...input, now: date, today: day });
+        let candidate = result.progress;
+        const extra: RewardEvent[] = [];
+        if (lessonMeetsChallenge(challenge, input.lessonId)) {
+          const c = completeChallenge(candidate, day);
+          candidate = c.progress;
+          if (c.completed) extra.push({ kind: 'challenge', fans: CHALLENGE_FANS, picks: CHALLENGE_PICKS });
+        }
         // Las recompensas de esta lección se muestran en su pantalla final, no en la cola general.
-        const rewards = await saveProgress(result.progress, false);
-        return { ...result, progress: progressRef.current, rewards };
+        const rewards = await saveProgress(candidate, false);
+        return { ...result, progress: progressRef.current, rewards: [...extra, ...rewards] };
       },
       async addPractice(kind, seconds, refId, startedAt) {
         const s = Math.round(seconds);
@@ -151,10 +160,19 @@ export function AppStoreProvider({ repos, children, now = () => new Date() }: { 
       async markSkill(skillId, state) {
         await saveProgress(markSkillRule(progressRef.current, skillId, state));
       },
-      async markSongPracticed(songId) {
+      async markSongPracticed(songId, how) {
         const date = now();
+        const day = localDateKey(date);
+        // El reto se calcula con el progreso de antes de esta vez (no cambia a mitad).
+        const challenge = todayChallenge(progressRef.current, day);
         const withSong = recordSongPractice(progressRef.current, songId, date);
-        await saveProgress(addPracticePicks(withSong, localDateKey(date), PICKS_SONG_PLAYTHROUGH).progress);
+        let candidate = addPracticePicks(withSong, day, PICKS_SONG_PLAYTHROUGH).progress;
+        if (how && songMeetsChallenge(challenge, songId, how.speed, how.guide)) {
+          const c = completeChallenge(candidate, day);
+          candidate = c.progress;
+          if (c.completed) setRewardEvents((e) => [...e, { kind: 'challenge', fans: CHALLENGE_FANS, picks: CHALLENGE_PICKS }]);
+        }
+        await saveProgress(candidate);
       },
       rewardEvents,
       dismissRewards() {

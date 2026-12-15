@@ -7,6 +7,7 @@
  * Todo es local y determinista: nada se marca como acertado sin evidencia; las recompensas
  * premian práctica hecha (lecciones completadas, minutos activos, racha), no aciertos inventados.
  */
+import { pinChallenge } from './challenge';
 import type { Progress } from '../../types/models';
 import { dayLog } from './progress';
 
@@ -90,7 +91,8 @@ export type RewardEvent =
   | { kind: 'venue'; venueId: string }
   | { kind: 'gift'; accessoryId: string }
   | { kind: 'daily_goal'; fans: number; picks: number }
-  | { kind: 'streak'; days: number; picks: number };
+  | { kind: 'streak'; days: number; picks: number }
+  | { kind: 'challenge'; fans: number; picks: number };
 
 /** Añade púas de práctica respetando el tope diario. */
 export function addPracticePicks(progress: Progress, today: string, amount: number): { progress: Progress; gained: number } {
@@ -114,7 +116,7 @@ export function addPracticePicks(progress: Progress, today: string, amount: numb
  */
 export function settleRewards(progress: Progress, today: string, goalMinutes: number): { progress: Progress; events: RewardEvent[] } {
   const events: RewardEvent[] = [];
-  let p = progress;
+  let p = pinChallenge(progress, today);
 
   const day = dayLog(p, today);
   if (!day.goalBonus && day.activeSeconds >= goalMinutes * 60) {

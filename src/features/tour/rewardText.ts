@@ -10,5 +10,7 @@ export function rewardText(e: RewardEvent): string {
       return `Objetivo de hoy cumplido: +${e.fans} fans y +${e.picks} púas.`;
     case 'streak':
       return `Racha de ${e.days} días: +${e.picks} púas.`;
+    case 'challenge':
+      return `¡Reto del día superado! +${e.fans} fans y +${e.picks} púas.`;
   }
 }

@@ -1,4 +1,4 @@
-import { NavLink, Outlet, Link } from 'react-router';
+import { NavLink, Outlet, Link, useLocation } from 'react-router';
 import { useAppStore } from '../../app/providers/AppStore';
 import { visibleStreak } from '../../domain/gamification/progress';
 import { BRAND } from '../../config/brand';
@@ -17,6 +17,7 @@ const NAV: Array<{ to: string; icon: IconName; label: string; end?: boolean }> =
 export function AppShell() {
   const { progress, today } = useAppStore();
   const streak = visibleStreak(progress, today);
+  const location = useLocation();
   return (
     <div className="shell">
       <a href="#main" className="skip-link">Saltar al contenido</a>
@@ -32,14 +33,17 @@ export function AppShell() {
         <header className="topbar">
           <Link to="/" className="brand" aria-label={`${BRAND.appName}, inicio`}>{BRAND.appName}</Link>
           <div className="row" style={{ gap: 16 }}>
-            <Link to="/progreso" className="counter" aria-label={`Racha: ${streak} ${streak === 1 ? 'día' : 'días'}`}><Icon name="flame" size={20} />{streak}</Link>
-            <Link to="/plec" className="counter" aria-label={`${progress.picks} púas`}><Icon name="pick" size={20} />{progress.picks}</Link>
+            <Link to="/progreso" className="counter" aria-label={`Racha: ${streak} ${streak === 1 ? 'día' : 'días'}`}><Icon name="flame" size={20} /><span key={streak} className="counter__value">{streak}</span></Link>
+            <Link to="/plec" className="counter" aria-label={`${progress.picks} púas`}><Icon name="pick" size={20} /><span key={progress.picks} className="counter__value">{progress.picks}</span></Link>
             <Link to="/perfil" className="topbar__gear" aria-label="Ajustes y copia de seguridad"><Icon name="gear" size={22} /></Link>
           </div>
         </header>
         <main id="main" className="content">
           <RewardToast />
-          <Outlet />
+          {/* Cada pantalla entra con una animación corta (se desactiva con «reducir movimiento»). */}
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

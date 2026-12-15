@@ -20,7 +20,14 @@ export interface UserSettings {
   a4Frequency: number;
   /** Volumen de metrónomo y sonidos de referencia (0–1). */
   volume: number;
+  /**
+   * Cómo llega la guitarra al micrófono. «unplugged» (eléctrica sin amplificador)
+   * escucha con más sensibilidad. Opcional: las copias antiguas no lo tienen.
+   */
+  micMode?: MicMode;
 }
+
+export type MicMode = 'unplugged' | 'amp';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   schemaVersion: SCHEMA_VERSION,
@@ -46,6 +53,10 @@ export interface DayLog {
   practicePicks?: number;
   /** Ya se dio el premio por cumplir el objetivo diario. */
   goalBonus?: boolean;
+  /** Reto del día superado. */
+  challengeDone?: boolean;
+  /** Reto del día, fijado al abrir la app ese día. */
+  challenge?: import('../domain/gamification/challenge').DailyChallenge;
 }
 
 export interface LessonRecord {

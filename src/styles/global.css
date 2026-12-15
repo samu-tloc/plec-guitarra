@@ -40,3 +40,28 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+
+/* ── Movimiento: la app responde al entrar y al tocar. Sobrio y corto. ── */
+@keyframes enter-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(0.92); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes shake-x { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+
+/* Entrada escalonada de los bloques de cada pantalla. */
+.page-enter > .stack > *, .page-enter > :not(.stack) { animation: enter-up 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.page-enter > .stack > :nth-child(2) { animation-delay: 0.05s; }
+.page-enter > .stack > :nth-child(3) { animation-delay: 0.1s; }
+.page-enter > .stack > :nth-child(4) { animation-delay: 0.15s; }
+.page-enter > .stack > :nth-child(5) { animation-delay: 0.2s; }
+.page-enter > .stack > :nth-child(n + 6) { animation-delay: 0.25s; }
+.step-enter { animation: enter-up 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.pop-in { animation: pop 0.35s ease-out both; }
+.shake { animation: shake-x 0.4s ease-in-out; }
+.counter__value { display: inline-block; animation: bump 0.45s ease-out; }
+
+/* Respuesta al pulsar. */
+.btn, .cta, .challenge, .icon-tile, .tabbar a { transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
+.btn:active:not(:disabled), .cta:active, .challenge:active { transform: scale(0.97); }
+.tabbar a:active svg { transform: scale(0.88); }
+.tabbar a.active svg { animation: pop 0.3s ease-out; }
+.progress-bar__fill { transition: width 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }

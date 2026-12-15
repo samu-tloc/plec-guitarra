@@ -6,6 +6,27 @@ import { LevelMeter } from '../../components/music/LevelMeter';
 import type { useMicrophone } from './useMicrophone';
 import type { Reading } from '../../services/audio/pitch/tracker';
 import { AudioStatusBadge } from './AudioStatusBadge';
+import { Segmented } from '../../components/ui/Segmented';
+import { useAppStore } from '../../app/providers/AppStore';
+import type { MicMode } from '../../types/models';
+
+/** Con o sin amplificador: sin él, la app escucha con más sensibilidad. */
+export function MicModePicker() {
+  const { settings, updateSettings } = useAppStore();
+  const mode = settings.micMode ?? 'unplugged';
+  return (
+    <div className="field" style={{ textAlign: 'left' }}>
+      <span style={{ fontWeight: 750 }}>¿Cómo suena tu guitarra?</span>
+      <Segmented<MicMode> label="Cómo suena tu guitarra" value={mode} onChange={(v) => void updateSettings({ micMode: v })}
+        options={[{ value: 'unplugged', label: 'Sin amplificador' }, { value: 'amp', label: 'Con amplificador' }]} />
+      <p className="xsmall muted" style={{ margin: 0 }}>
+        {mode === 'unplugged'
+          ? 'Escucho con más sensibilidad. Acerca el móvil a las cuerdas (a un palmo) y toca con decisión.'
+          : 'Sensibilidad normal. Si la barra llega al rojo, baja el volumen del amplificador.'}
+      </p>
+    </div>
+  );
+}
 
 type Mic = ReturnType<typeof useMicrophone>;
 
@@ -14,7 +35,7 @@ export function readingMessage(r: Reading | null): { tone: 'info' | 'success' | 
   if (!r) return { tone: 'info', text: 'Esperando sonido…' };
   switch (r.state) {
     case 'silence':
-      return { tone: 'info', text: 'No oigo nada todavía. Toca una cuerda.' };
+      return { tone: 'info', text: 'No oigo nada todavía. Toca una cuerda (sin amplificador, acerca el móvil a las cuerdas).' };
     case 'clipping':
       return { tone: 'danger', text: 'La señal satura: baja el volumen del amplificador o aleja el micrófono.' };
     case 'noise':
@@ -50,6 +71,7 @@ export function MicPanel({ mic, children, compact }: { mic: Mic; children?: Reac
         )}
         {status.permission === 'no_device' && <Notice tone="danger" live>No encuentro ningún micrófono conectado.</Notice>}
         {status.permission === 'error' && <Notice tone="danger" live>No se pudo abrir el micrófono: {status.errorMessage}</Notice>}
+        {!compact && <MicModePicker />}
         <Button variant="teal" onClick={() => void mic.start()} disabled={status.permission === 'requesting'} block>
           {status.permission === 'requesting' ? 'Esperando permiso…' : 'Activar micrófono'}
         </Button>
@@ -66,6 +88,7 @@ export function MicPanel({ mic, children, compact }: { mic: Mic; children?: Reac
       </div>
       <LevelMeter levelDb={mic.reading?.levelDb ?? -100} thresholdDb={mic.thresholdDb} clipping={mic.reading?.state === 'clipping'} />
       {children}
+      {!compact && <MicModePicker />}
       {!compact && (
         <div className="row-between small">
           <span className="muted">

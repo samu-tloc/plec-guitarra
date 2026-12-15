@@ -1,5 +1,6 @@
 import { getAudioContext } from './audioContext';
-import { PitchTracker, type Reading, type TrackerConfig } from './pitch/tracker';
+import { MIC_MODE_CONFIG, MIC_MODE_GAIN, PitchTracker, type Reading, type TrackerConfig } from './pitch/tracker';
+import type { MicMode } from '../../types/models';
 import { percentile, rms, toDb } from './pitch/signal';
 
 export type MicPermission = 'unsupported' | 'insecure' | 'idle' | 'requesting' | 'granted' | 'denied' | 'no_device' | 'error';
@@ -31,6 +32,9 @@ export class MicrophoneService {
   private stream: MediaStream | null = null;
   private source: MediaStreamAudioSourceNode | null = null;
   private analyser: AnalyserNode | null = null;
+  private gain: GainNode | null = null;
+  private filters: BiquadFilterNode[] = [];
+  mode: MicMode = 'unplugged';
   private timer: ReturnType<typeof setInterval> | null = null;
   private buffer = new Float32Array(ANALYSIS_FRAME);
   private readingListeners = new Set<ReadingListener>();
@@ -58,8 +62,34 @@ export class MicrophoneService {
     };
   }
 
-  configure(config: Partial<TrackerConfig>) {
+  private configListeners = new Set<() => void>();
+  /** Cambia cada vez que cambia la configuración del analizador (para la interfaz). */
+  configVersion = 0;
+
+  subscribeConfig = (l: () => void) => {
+    this.configListeners.add(l);
+    return () => {
+      this.configListeners.delete(l);
+    };
+  };
+
+  private updateTracker(config: Partial<TrackerConfig>) {
     this.tracker.update(config);
+    this.configVersion++;
+    this.configListeners.forEach((l) => l());
+  }
+
+  configure(config: Partial<TrackerConfig>) {
+    this.updateTracker(config);
+  }
+
+  /** Cambia la sensibilidad según cómo llega la guitarra (con o sin amplificador). */
+  setMode(mode: MicMode) {
+    const changed = mode !== this.mode;
+    this.mode = mode;
+    // El ruido medido depende de la ganancia: si cambia el modo, hay que volver a medirlo.
+    this.updateTracker({ ...MIC_MODE_CONFIG[mode], ...(changed ? { noiseFloorDb: null } : {}) });
+    if (this.gain) this.gain.gain.value = MIC_MODE_GAIN[mode];
   }
 
   private setStatus(s: MicStatus) {
@@ -87,7 +117,18 @@ export class MicrophoneService {
       this.analyser = ctx.createAnalyser();
       this.analyser.fftSize = ANALYSIS_FRAME;
       this.analyser.smoothingTimeConstant = 0;
-      this.source.connect(this.analyser); // no se conecta a los altavoces: no hay realimentación
+      // Filtros: fuera el zumbido grave (< 60 Hz) y el siseo agudo, que no son de la guitarra.
+      const highpass = ctx.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.value = 60;
+      const lowpass = ctx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = 2500;
+      this.filters = [highpass, lowpass];
+      this.gain = ctx.createGain();
+      this.gain.gain.value = MIC_MODE_GAIN[this.mode];
+      // No se conecta a los altavoces: no hay realimentación.
+      this.source.connect(highpass).connect(lowpass).connect(this.gain).connect(this.analyser);
       const track = this.stream.getAudioTracks()[0];
       const frameMs = (ANALYSIS_FRAME / ctx.sampleRate) * 1000;
       const settingsLatency = (track?.getSettings() as { latency?: number } | undefined)?.latency ?? 0;
@@ -119,6 +160,10 @@ export class MicrophoneService {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     this.source?.disconnect();
+    this.filters.forEach((f) => f.disconnect());
+    this.gain?.disconnect();
+    this.filters = [];
+    this.gain = null;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     this.source = null;
@@ -155,10 +200,11 @@ export class MicrophoneService {
     });
     if (levels.length === 0) return null;
     const floor = percentile(levels, 90);
-    this.tracker.update({ noiseFloorDb: floor });
+    this.updateTracker({ noiseFloorDb: floor });
     return floor;
   }
 }
 
 /** Instancia compartida: un único micrófono abierto en toda la app. */
 export const microphone = new MicrophoneService();
+microphone.setMode('unplugged');

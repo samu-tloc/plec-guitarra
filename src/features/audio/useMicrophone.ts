@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useLatest } from '../../utils/useLatest';
 import { microphone, type MicStatus } from '../../services/audio/microphone';
 import type { Reading } from '../../services/audio/pitch/tracker';
@@ -13,14 +13,21 @@ export function useMicrophone(onReading?: (r: Reading) => void) {
   const { settings } = useAppStore();
   const [status, setStatus] = useState<MicStatus>(microphone.status);
   const [reading, setReading] = useState<Reading | null>(null);
-  const [noiseFloorDb, setNoiseFloorDb] = useState<number | null>(microphone.tracker.config.noiseFloorDb);
   const [calibrating, setCalibrating] = useState(false);
   const cb = useLatest(onReading);
 
   useEffect(() => microphone.onStatus(setStatus), []);
+  const micMode = settings.micMode ?? 'unplugged';
+  // Se vuelve a pintar cuando cambia la configuración del analizador (modo, ruido medido…).
+  useSyncExternalStore(microphone.subscribeConfig, () => microphone.configVersion);
+  const noiseFloorDb = microphone.tracker.config.noiseFloorDb;
+  const thresholdDb = signalThresholdDb(microphone.tracker.config);
   useEffect(() => {
     microphone.configure({ a4: settings.a4Frequency });
   }, [settings.a4Frequency]);
+  useEffect(() => {
+    microphone.setMode(micMode);
+  }, [micMode]);
 
   useEffect(() => {
     let lastUi = 0;
@@ -46,9 +53,7 @@ export function useMicrophone(onReading?: (r: Reading) => void) {
   const calibrate = useCallback(async () => {
     setCalibrating(true);
     try {
-      const floor = await microphone.calibrateNoise(2000);
-      setNoiseFloorDb(floor);
-      return floor;
+      return await microphone.calibrateNoise(2000);
     } finally {
       setCalibrating(false);
     }
@@ -63,6 +68,7 @@ export function useMicrophone(onReading?: (r: Reading) => void) {
     calibrate,
     calibrating,
     noiseFloorDb,
-    thresholdDb: signalThresholdDb(microphone.tracker.config),
+    thresholdDb,
+    micMode,
   };
 }

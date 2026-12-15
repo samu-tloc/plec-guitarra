@@ -6,10 +6,14 @@ import { useAppStore } from '../../app/providers/AppStore';
 import { isSongUnlocked } from './SongsPage';
 import { Notice } from '../../components/ui/Notice';
 import { ButtonLink } from '../../components/ui/Button';
+import { isChallengeDone, todayChallenge } from '../../domain/gamification/challenge';
+import { Icon } from '../../components/ui/Icon';
 
 export function SongDetailPage() {
   const { songId = '' } = useParams();
-  const { progress } = useAppStore();
+  const { progress, today } = useAppStore();
+  const challenge = todayChallenge(progress, today);
+  const done = isChallengeDone(progress, today);
   const song = getSong(songId);
   if (!song)
     return (
@@ -36,7 +40,13 @@ export function SongDetailPage() {
           {song.howToPlay.map((h, i) => <li key={i}>{h}</li>)}
         </ol>
       </section>
-      <SongPlayer song={song} />
+      {challenge?.kind === 'song' && challenge.songId === song.id && (
+        <div className={`challenge-banner${done ? ' challenge-banner--done' : ''}`} role="note">
+          <Icon name={done ? 'check' : 'sparkle'} size={22} />
+          <span><b>{done ? 'Reto de hoy superado' : 'Reto de hoy'}</b> · {challenge.text}</span>
+        </div>
+      )}
+      <SongPlayer song={song} challenge={challenge?.kind === 'song' && challenge.songId === song.id ? { speed: challenge.speed, withoutGuide: challenge.withoutGuide, done } : undefined} />
       <p className="xsmall muted">Derechos: {song.rightsNote}</p>
     </div>
   );

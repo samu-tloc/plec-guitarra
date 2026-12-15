@@ -66,6 +66,8 @@ describe('flujos principales', () => {
     expect(await screen.findByRole('heading', { name: '¡Otra más!' })).toBeInTheDocument();
     expect(screen.getByText('+0')).toBeInTheDocument();
     expect(screen.getByText('+3')).toBeInTheDocument();
+    // Con solo la lección 1 hecha, el reto del día es repasarla: se supera aquí (+10 púas).
+    expect(screen.getByText(/Reto del día superado/)).toBeInTheDocument();
     unmount();
 
     // «Cerrar y abrir» la app: el progreso sigue ahí.
@@ -73,8 +75,8 @@ describe('flujos principales', () => {
     render(<App repos={createIndexedDbRepositories(dbName)} />);
     const nav = await screen.findByRole('navigation', { name: 'Secciones principales' });
     expect(within(nav).getByRole('link', { name: /Gira/ })).toBeInTheDocument();
-    expect(await screen.findByLabelText('13 púas')).toBeInTheDocument();
-    expect(screen.getByText('10')).toBeInTheDocument(); // fans en la tarjeta del próximo local
+    expect(await screen.findByLabelText('23 púas')).toBeInTheDocument();
+    expect(screen.getByText('20')).toBeInTheDocument(); // fans en la tarjeta del próximo local (10 + 10 del reto)
     expect(screen.getByRole('link', { name: /Seguir la gira/ })).toBeInTheDocument();
     expect(screen.getByText(/de 15 min/)).toBeInTheDocument();
   });

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAppStore } from '../../app/providers/AppStore';
 import { LESSONS, LEVELS, getLesson, isLessonUnlocked, nextLesson } from '../../data/lessons/lessons';
@@ -6,6 +7,8 @@ import { currentVenue, equippedList } from '../../domain/gamification/tour';
 import { Mascot, type MascotMood } from '../../components/mascot/Mascot';
 import { Icon } from '../../components/ui/Icon';
 import { VenueCard } from '../tour/VenueCard';
+import { CHALLENGE_FANS, CHALLENGE_PICKS, isChallengeDone, todayChallenge } from '../../domain/gamification/challenge';
+import { PLEC_TIPS, greeting } from './plecLines';
 import './learning.css';
 
 function weekday(d: Date) {
@@ -23,6 +26,18 @@ export function HomePage() {
   const anyDone = Object.keys(progress.lessons).length > 0;
   const mood: MascotMood = goalMet ? 'celebrating' : streak === 0 && progress.lastPracticeLocalDate ? 'tired' : 'happy';
   const left = Math.max(0, settings.dailyGoalMinutes - minutesToday);
+  const challenge = todayChallenge(progress, today);
+  // Plec habla: saluda al entrar y, cada vez que lo tocas, dice otra cosa.
+  const [tipIndex, setTipIndex] = useState(-1);
+  const tip = tipIndex >= 0 ? PLEC_TIPS[tipIndex % PLEC_TIPS.length]! : null;
+  const intro = goalMet
+    ? '¡Objetivo cumplido! Hoy has sumado fans.'
+    : challenge && !isChallengeDone(progress, today)
+      ? `${greeting(new Date().getHours())} Tienes un reto nuevo.`
+      : greeting(new Date().getHours());
+  const bubble = tip?.text ?? intro;
+  const plecMood: MascotMood = tip?.mood ?? mood;
+  const challengeDone = isChallengeDone(progress, today);
 
   const headline = goalMet
     ? 'Objetivo de hoy cumplido. Lo que toques ahora es extra.'
@@ -38,8 +53,12 @@ export function HomePage() {
         <h1 style={{ margin: 0 }}>{anyDone ? 'Hora de ensayar' : '¡Bienvenido!'}</h1>
       </header>
 
+      <p key={bubble} className="plec-bubble" aria-live="polite">{bubble}</p>
+
       <section className="card--stage today" aria-label="Ensayo de hoy">
-        <div className="today__plec"><Mascot mood={mood} size={98} accessories={equippedList(progress)} /></div>
+        <button type="button" className="today__plec plec-button" onClick={() => setTipIndex((i) => i + 1)} aria-label="Toca a Plec para que te dé un consejo">
+          <Mascot key={tipIndex} mood={plecMood} size={98} accessories={equippedList(progress)} />
+        </button>
         <div>
           <div className="label label--brass">Ensayo de hoy</div>
           <p className="today__headline">{headline}</p>
@@ -49,6 +68,22 @@ export function HomePage() {
           <p className="small" style={{ margin: '8px 0 0', opacity: 0.8 }}>{minutesToday} de {settings.dailyGoalMinutes} min · {sub}</p>
         </div>
       </section>
+
+      {challenge && (
+        <Link
+          to={challenge.kind === 'song' ? `/canciones/${challenge.songId}` : `/leccion/${challenge.lessonId}`}
+          className={`challenge${challengeDone ? ' challenge--done' : ''}`}
+          aria-label={`Reto de hoy: ${challenge.title}. ${challenge.text}${challengeDone ? ' Superado.' : ''}`}
+        >
+          <span className="challenge__icon"><Icon name={challengeDone ? 'check' : 'sparkle'} size={22} /></span>
+          <span className="challenge__body">
+            <span className="label label--brass">{challengeDone ? 'Reto de hoy · superado' : 'Reto de hoy'}</span>
+            <b>{challenge.title}</b>
+            <small>{challenge.text}</small>
+          </span>
+          <span className="challenge__reward">{challengeDone ? <Icon name="check" size={20} /> : <>+{CHALLENGE_FANS} fans<br />+{CHALLENGE_PICKS} púas</>}</span>
+        </Link>
+      )}
 
       {next ? (
         <Link to={`/leccion/${next.id}`} className="cta">

@@ -73,7 +73,7 @@ function MultipleChoiceStep({ step, onDone }: StepProps<Of<'multiple_choice'>>) 
     <div className="stack">
       <h2 id="mc-q">{step.question}</h2>
       {step.illustration && <Illustration id={step.illustration} />}
-      <div role="radiogroup" aria-labelledby="mc-q" className="stack-sm">
+      <div role="radiogroup" aria-labelledby="mc-q" className={`stack-sm${checked === false ? ' shake' : ''}`}>
         {step.options.map((o) => (
           <button
             key={o.id}
@@ -94,7 +94,7 @@ function MultipleChoiceStep({ step, onDone }: StepProps<Of<'multiple_choice'>>) 
           </button>
         ))}
       </div>
-      {checked === true && <Notice tone="success" live>¡Correcto! {step.explanation}</Notice>}
+      {checked === true && <div className="pop-in"><Notice tone="success" live>¡Correcto! {step.explanation}</Notice></div>}
       {checked === false && (
         <Notice tone="warning" live>
           No es esa, pero no pasa nada. {attempts >= 2 ? step.explanation : 'Piénsalo otra vez.'}

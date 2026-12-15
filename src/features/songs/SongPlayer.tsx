@@ -21,10 +21,10 @@ import { usePracticeTimer } from '../../app/providers/usePracticeTimer';
  * Reproductor de piezas propias: cuenta de entrada, tablatura que avanza con el
  * metrónomo y guía sonora opcional. Es práctica guiada: no evalúa lo que tocas.
  */
-export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThrough?: () => void }) {
+export function SongPlayer({ song, onPlayedThrough, challenge }: { song: Song; onPlayedThrough?: () => void; challenge?: { speed: number; withoutGuide: boolean; done: boolean } }) {
   const { settings, markSongPracticed } = useAppStore();
-  const [speed, setSpeed] = useState(1);
-  const [guide, setGuide] = useState(true);
+  const [speed, setSpeed] = useState(challenge && !challenge.done ? challenge.speed : 1);
+  const [guide, setGuide] = useState(!(challenge && !challenge.done && challenge.withoutGuide));
   const hasMelody = (song.melody?.length ?? 0) > 0;
   const [melodyOn, setMelodyOn] = useState(true);
   const [finished, setFinished] = useState(false);
@@ -109,7 +109,7 @@ export function SongPlayer({ song, onPlayedThrough }: { song: Song; onPlayedThro
 
   const confirm = () => {
     setConfirmed(true);
-    void markSongPracticed(song.id);
+    void markSongPracticed(song.id, { speed, guide });
     onPlayedThrough?.();
   };
 
