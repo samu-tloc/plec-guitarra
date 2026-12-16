@@ -59,7 +59,7 @@ export function loopBounds(samples: Float32Array, sampleRate: number, threshold 
   return { start: first / sampleRate, end: (last + 1) / sampleRate };
 }
 
-const AMBIENT_VOLUME = 0.22;
+const AMBIENT_VOLUME = 0.12;
 const FLOURISH_VOLUME = 0.35;
 const JINGLE_VOLUME = 0.6;
 const FADE_SECONDS = 1.2;
@@ -86,7 +86,11 @@ class AppSound {
     if (!this.loaded) {
       // Cualquier toque, en cualquier pantalla (también en la bienvenida), desbloquea el audio.
       if (typeof window !== 'undefined') {
-        const first = () => this.unlock();
+        const first = () => {
+          // Por si el fondo arrancó en pausa (sin permiso de audio): con el toque se reanuda.
+          if (this.ctx?.state === 'suspended') void this.ctx.resume().catch(() => undefined);
+          this.unlock();
+        };
         window.addEventListener('pointerdown', first, { once: true, capture: true });
         window.addEventListener('keydown', first, { once: true, capture: true });
       }
@@ -134,6 +138,8 @@ class AppSound {
       a.onerror = release;
       this.jingle = a;
       await a.play();
+      // Si la entrada ha podido sonar sin toque (como en la APK), el fondo también puede.
+      this.unlocked = true;
       return true;
     } catch {
       this.jingle = null;
