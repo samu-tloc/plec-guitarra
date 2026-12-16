@@ -1,6 +1,18 @@
 {
   "_info": "Música real de la app. Pon el archivo en public/sounds/ y añádelo aquí con su procedencia y licencia; sin esos datos no suena.",
-  "jingle": null,
-  "ambient": [],
+  "jingle": {
+    "file": "marca-plec-riff.mp3",
+    "title": "Riff de Plec (provisional)",
+    "source": "Composición original para la app, sintetizada por ordenador; provisional hasta que Samuel la grabe con su guitarra",
+    "license": "Original de la app"
+  },
+  "ambient": [
+    {
+      "file": "fondo-calm-loop.mp3",
+      "title": "Calm Loop",
+      "source": "wipics en OpenGameArt.org (https://opengameart.org/content/calm-loop)",
+      "license": "CC0 (dominio público)"
+    }
+  ],
   "flourishes": []
 }
