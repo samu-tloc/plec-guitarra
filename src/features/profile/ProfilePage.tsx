@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../../app/providers/AppStore';
 import { Segmented } from '../../components/ui/Segmented';
 import { Button } from '../../components/ui/Button';
@@ -12,6 +12,26 @@ import type { ChordNotation } from '../../domain/music/notes';
 import { Mascot } from '../../components/mascot/Mascot';
 import { saveTextFile } from '../../services/platform/saveTextFile';
 import { MicModePicker } from '../audio/MicPanel';
+import { appSound, type SoundEntry } from '../../services/audio/appSound';
+
+
+/** Créditos de la música real incluida (procedencia y licencia de cada archivo). */
+function MusicCredits() {
+  const [credits, setCredits] = useState<SoundEntry[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void appSound.load().then(() => alive && setCredits(appSound.credits));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (credits.length === 0) return <p className="xsmall muted" style={{ margin: 0 }}>Todavía no hay música incluida.</p>;
+  return (
+    <ul className="xsmall muted" style={{ margin: 0, paddingLeft: '1.2em' }}>
+      {credits.map((c) => <li key={c.file}>«{c.title}» · {c.source} · {c.license}</li>)}
+    </ul>
+  );
+}
 
 export function ProfilePage() {
   const { settings, updateSettings, repos, reload } = useAppStore();
@@ -79,6 +99,11 @@ export function ProfilePage() {
           <p className="xsmall muted" style={{ margin: 0 }}>Déjalo en 440 Hz salvo que toques con alguien afinado distinto.</p>
         </div>
         <MicModePicker />
+        <label className="row" style={{ minHeight: 44, flexWrap: 'nowrap' }}>
+          <input type="checkbox" checked={settings.musicEnabled ?? true} onChange={(e) => void updateSettings({ musicEnabled: e.target.checked })} style={{ width: 22, height: 22, flex: 'none' }} />
+          <span>Música de la app (entrada y fondo). Se calla sola mientras practicas.</span>
+        </label>
+        <MusicCredits />
       </section>
 
       <section className="card stack-sm">

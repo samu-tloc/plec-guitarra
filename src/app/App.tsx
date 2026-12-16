@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { Intro, prefersReducedMotion } from '../components/intro/Intro';
 import { PlecPage } from '../features/tour/PlecPage';
 import { createHashRouter, Navigate, Outlet, RouterProvider, type RouteObject } from 'react-router';
 import { AppStoreProvider, useAppStore } from './providers/AppStore';
@@ -66,9 +67,22 @@ export const routes: RouteObject[] = [
   },
 ];
 
+/** La entrada se ve una vez por cada vez que se abre la app (no en pruebas automáticas). */
+let introSeen = false;
+function shouldShowIntro() {
+  if (introSeen || import.meta.env.MODE === 'test') return false;
+  if (typeof navigator !== 'undefined' && navigator.webdriver) return false;
+  return !prefersReducedMotion();
+}
+
 function Gate() {
-  const { ready, loadError } = useAppStore();
+  const { ready, loadError, settings } = useAppStore();
   const router = useMemo(() => createHashRouter(routes), []);
+  const [intro, setIntro] = useState(shouldShowIntro);
+  const endIntro = useCallback(() => {
+    introSeen = true;
+    setIntro(false);
+  }, []);
   if (!ready)
     return (
       <div className="loading" aria-busy="true">
@@ -81,7 +95,12 @@ function Gate() {
         <Notice tone="danger" live>No se pudieron leer tus datos guardados: {loadError}. Si usas navegación privada, el navegador puede bloquear el guardado.</Notice>
       </div>
     );
-  return <RouterProvider router={router} />;
+  return (
+    <>
+      <RouterProvider router={router} />
+      {intro && <Intro onDone={endIntro} music={settings.musicEnabled ?? true} />}
+    </>
+  );
 }
 
 export function App({ repos }: { repos: Repositories }) {

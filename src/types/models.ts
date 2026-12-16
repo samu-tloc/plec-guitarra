@@ -25,6 +25,8 @@ export interface UserSettings {
    * escucha con más sensibilidad. Opcional: las copias antiguas no lo tienen.
    */
   micMode?: MicMode;
+  /** Música de la app (entrada y fondo). Opcional: por defecto encendida. */
+  musicEnabled?: boolean;
 }
 
 export type MicMode = 'unplugged' | 'amp';

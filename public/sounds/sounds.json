@@ -1,0 +1,6 @@
+{
+  "_info": "Música real de la app. Pon el archivo en public/sounds/ y añádelo aquí con su procedencia y licencia; sin esos datos no suena.",
+  "jingle": null,
+  "ambient": [],
+  "flourishes": []
+}

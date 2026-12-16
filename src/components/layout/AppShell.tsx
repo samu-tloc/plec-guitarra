@@ -6,6 +6,8 @@ import { Icon, type IconName } from '../ui/Icon';
 import { RewardToast } from '../../features/tour/RewardToast';
 import { isPracticeRoute, setKeepAwake } from '../../services/platform/keepAwake';
 import { useEffect } from 'react';
+import { Particles } from './Particles';
+import { appSound } from '../../services/audio/appSound';
 import './layout.css';
 
 const NAV: Array<{ to: string; icon: IconName; label: string; end?: boolean }> = [
@@ -17,7 +19,7 @@ const NAV: Array<{ to: string; icon: IconName; label: string; end?: boolean }> =
 ];
 
 export function AppShell() {
-  const { progress, today } = useAppStore();
+  const { progress, today, settings } = useAppStore();
   const streak = visibleStreak(progress, today);
   const location = useLocation();
   const practising = isPracticeRoute(location.pathname);
@@ -26,8 +28,21 @@ export function AppShell() {
     void setKeepAwake(practising);
   }, [practising]);
   useEffect(() => () => void setKeepAwake(false), []);
+  // Música de fondo: nunca en pantallas de práctica; se puede apagar en Ajustes.
+  const musicOn = settings.musicEnabled ?? true;
+  useEffect(() => appSound.setEnabled(musicOn), [musicOn]);
+  useEffect(() => appSound.setAllowed(!practising), [practising]);
+  useEffect(() => {
+    const unlock = () => appSound.unlock();
+    window.addEventListener('pointerdown', unlock);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      appSound.setAllowed(false);
+    };
+  }, []);
   return (
     <div className="shell">
+      {!practising && <Particles />}
       <a href="#main" className="skip-link">Saltar al contenido</a>
       <nav className="tabbar" aria-label="Secciones principales">
         {NAV.map((n) => (
