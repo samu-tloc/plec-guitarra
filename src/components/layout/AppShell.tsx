@@ -4,6 +4,8 @@ import { visibleStreak } from '../../domain/gamification/progress';
 import { BRAND } from '../../config/brand';
 import { Icon, type IconName } from '../ui/Icon';
 import { RewardToast } from '../../features/tour/RewardToast';
+import { isPracticeRoute, setKeepAwake } from '../../services/platform/keepAwake';
+import { useEffect } from 'react';
 import './layout.css';
 
 const NAV: Array<{ to: string; icon: IconName; label: string; end?: boolean }> = [
@@ -18,6 +20,12 @@ export function AppShell() {
   const { progress, today } = useAppStore();
   const streak = visibleStreak(progress, today);
   const location = useLocation();
+  const practising = isPracticeRoute(location.pathname);
+  // La pantalla no se apaga en las pantallas de práctica.
+  useEffect(() => {
+    void setKeepAwake(practising);
+  }, [practising]);
+  useEffect(() => () => void setKeepAwake(false), []);
   return (
     <div className="shell">
       <a href="#main" className="skip-link">Saltar al contenido</a>

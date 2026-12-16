@@ -8,6 +8,11 @@ export interface MetronomeOptions {
   accentFirstBeat: boolean;
   /** Si es false, no suena (útil para sincronizar solo lo visual). */
   audible?: boolean;
+  /**
+   * «high»: clic muy agudo y corto (≈ 5 kHz). Se usa cuando la app escucha tus
+   * rasgueos, porque queda fuera de la banda que analiza y no se confunde con la guitarra.
+   */
+  clickTone?: 'normal' | 'high';
 }
 
 export type BeatListener = (beat: ScheduledBeat) => void;
@@ -82,12 +87,13 @@ export class Metronome {
     const accent = beat.accent && this.options.accentFirstBeat;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.value = accent ? 1760 : 1175;
+    const high = this.options.clickTone === 'high';
+    osc.type = high ? 'sine' : 'triangle';
+    osc.frequency.value = high ? (accent ? 5600 : 5000) : accent ? 1760 : 1175;
     const peakGain = Math.max(0.0001, this.options.volume * (accent ? 1 : 0.6));
     gain.gain.setValueAtTime(0.0001, beat.time);
     gain.gain.exponentialRampToValueAtTime(peakGain, beat.time + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0001, beat.time + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.0001, beat.time + (high ? 0.025 : 0.05));
     osc.connect(gain).connect(ctx.destination);
     osc.start(beat.time);
     osc.stop(beat.time + 0.06);

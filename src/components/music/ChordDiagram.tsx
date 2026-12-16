@@ -53,6 +53,11 @@ export function ChordDiagram({ chord, notation = 'both', width = 200 }: { chord:
         ))}
       </svg>
       <figcaption className="center" style={{ fontWeight: 800, marginTop: 4 }}>{formatChordName(chord, notation)}</figcaption>
+      <p className="finger-legend" aria-hidden="true">
+        {[...new Set(chord.fingers.filter((f): f is number => typeof f === 'number'))].sort().map((f) => (
+          <span key={f}><b className="finger-legend__dot">{f}</b> {FINGER_NAMES[f]}</span>
+        ))}
+      </p>
     </figure>
   );
 }

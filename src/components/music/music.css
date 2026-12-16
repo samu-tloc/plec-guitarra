@@ -42,3 +42,15 @@
 /* Aviso del reto del día en la ficha de la canción. */
 .challenge-banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-md); border: 2px solid var(--c-brass); background: var(--c-card); }
 .challenge-banner--done { border-color: var(--c-line); }
+/* Qué dedo es cada número del diagrama. */
+.finger-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 6px 0 0; font-size: 0.9rem; }
+.finger-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.finger-legend__dot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--c-green); color: var(--c-cream); font-size: 0.8rem; }
+/* Escucha de rasgueos (Beta): destello al oír un golpe y resultado por pulso. */
+.strum-flash { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--c-green-3); vertical-align: middle; animation: strum-flash 0.35s ease-out both; }
+@keyframes strum-flash { 0% { transform: scale(2); opacity: 1; } 100% { transform: scale(1); opacity: 0.35; } }
+.rhythm-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.rhythm-cell { width: 20px; height: 20px; border-radius: 5px; background: var(--c-red); opacity: 0.85; }
+.rhythm-cell[data-hit='true'] { background: var(--c-green-3); opacity: 1; }
+.rhythm-cell[data-bar-start='true'] { margin-left: 6px; }
+.rhythm-cell:first-child { margin-left: 0; }

@@ -21,6 +21,8 @@ import { formatChordName } from '../../domain/music/chords';
 import { getSong } from '../../data/songs/songs';
 import { SongPlayer } from '../songs/SongPlayer';
 import type { Reading } from '../../services/audio/pitch/tracker';
+import { useStrumListener } from '../audio/useStrumListener';
+import { useLatest } from '../../utils/useLatest';
 
 export interface StepProps<S extends Step> {
   step: S;
@@ -205,22 +207,43 @@ function PlayNotesStep({ step, onDone }: StepProps<Of<'play_notes'>>) {
 
 function RhythmStep({ step, onDone }: StepProps<Of<'rhythm_practice'>>) {
   const { settings } = useAppStore();
+  const [listen, setListen] = useState(false);
+  const mic = useMicrophone();
+  const listening = listen && mic.listening;
   const { metronome, running, beat, start, stop, error } = useMetronome({ bpm: step.bpm, beatsPerBar: step.beatsPerBar, volume: settings.volume });
   const [finished, setFinished] = useState(false);
   const countIn = step.beatsPerBar;
   const total = step.bars * step.beatsPerBar;
   const pos = running && beat ? beat.index - countIn : null;
+  const strums = useStrumListener({ metronome, enabled: listening, countIn, totalBeats: total });
+  const finishRef = useLatest(strums.finish);
+  useEffect(() => {
+    // Con la escucha activa, clic agudo y algo más bajo: así no se confunde con la guitarra.
+    metronome.set({ clickTone: listening ? 'high' : 'normal', volume: settings.volume * (listening ? 0.6 : 1) });
+  }, [metronome, listening, settings.volume]);
   useEffect(
     () =>
       metronome.onBeat((b) => {
         if (b.index - countIn >= total) {
           stop();
+          finishRef.current();
           setFinished(true);
         }
       }),
-    [metronome, countIn, total, stop],
+    [metronome, countIn, total, stop, finishRef],
   );
+  const begin = () => {
+    setFinished(false);
+    if (listening) strums.reset();
+    void start(0);
+  };
+  const halt = () => {
+    strums.cancel();
+    stop();
+  };
   const chord = step.chordId ? getChord(step.chordId) : null;
+  const r = strums.result;
+  const hitCount = r ? r.hits.filter(Boolean).length : 0;
   return (
     <div className="stack">
       <h2>{step.title}</h2>
@@ -230,29 +253,62 @@ function RhythmStep({ step, onDone }: StepProps<Of<'rhythm_practice'>>) {
           <ChordDiagram chord={chord} notation={settings.chordNotation} width={150} />
         </div>
       )}
-      <Notice tone="info" icon="compass">Práctica guiada: la app marca el ritmo, pero todavía no evalúa tus rasgueos.</Notice>
+      <section className="card stack-sm">
+        <label className="row" style={{ minHeight: 44, textAlign: 'left', flexWrap: 'nowrap' }}>
+          <input type="checkbox" checked={listen} disabled={running} onChange={(e) => setListen(e.target.checked)} style={{ width: 22, height: 22, flex: 'none' }} />
+          <span><strong>Escuchar mis rasgueos</strong> <span className="chip chip--beta">Beta</span><br />
+            <span className="small muted">La app comprueba si rasgueas en cada clic. Todavía no comprueba qué acorde suena.</span></span>
+        </label>
+        {listen && <MicPanel mic={mic} compact />}
+        {listening && !running && <p className="small" style={{ margin: 0 }}>Durante la cuenta de entrada <strong>no toques</strong>: la app escucha el clic para no confundirlo con tu guitarra. Con auriculares funciona mejor.</p>}
+      </section>
+      {!listen && <Notice tone="info" icon="compass">Práctica guiada: la app marca el ritmo. Activa «Escuchar mis rasgueos» para que compruebe si vas a tiempo.</Notice>}
       <div className="card card--sun center stack-sm">
         <BeatDots beatsPerBar={step.beatsPerBar} current={running && beat ? beat.beatInBar : null} />
         <p style={{ margin: 0, fontWeight: 800, fontSize: 'var(--fs-lg)' }} aria-live="polite">
-          {running && pos !== null ? (pos < 0 ? `Preparado… ${countIn + pos + 1}` : `Compás ${Math.floor(pos / step.beatsPerBar) + 1} de ${step.bars}`) : `${step.bpm} BPM · ${step.bars} compases`}
+          {running && pos !== null ? (pos < 0 ? `${listening ? 'No toques… ' : 'Preparado… '}${countIn + pos + 1}` : `Compás ${Math.floor(pos / step.beatsPerBar) + 1} de ${step.bars}`) : `${step.bpm} BPM · ${step.bars} compases`}
         </p>
-        <Button size="lg" block variant={running ? 'secondary' : 'primary'} onClick={() => (running ? stop() : (setFinished(false), void start(0)))}>
+        {listening && running && pos !== null && pos >= 0 && (
+          <p className="small" style={{ margin: 0 }}>
+            <span key={strums.flash} className="strum-flash" aria-hidden="true" /> Rasgueos oídos: <strong>{strums.heard}</strong>
+          </p>
+        )}
+        <Button size="lg" block variant={running ? 'secondary' : 'primary'} onClick={() => (running ? halt() : begin())}>
           <Icon name={running ? 'stop' : finished ? 'replay' : 'play'} />
           {running ? 'Parar' : finished ? 'Otra vez' : 'Empezar con metrónomo'}
         </Button>
       </div>
       {error && <Notice tone="danger" live>{error}</Notice>}
+      {finished && r && (
+        <section className="card stack-sm pop-in" role="status">
+          <p style={{ margin: 0, fontWeight: 800 }}>A tiempo: {hitCount} de {r.hits.length} pulsos <span className="chip chip--beta">Beta</span></p>
+          <div className="rhythm-grid" aria-label={`Pulsos: ${r.hits.map((h) => (h ? 'a tiempo' : 'fallado')).join(', ')}`}>
+            {r.hits.map((h, i) => <span key={i} className="rhythm-cell" data-hit={h} data-bar-start={i % step.beatsPerBar === 0} />)}
+          </div>
+          <p className="small" style={{ margin: 0 }}>{rhythmAdvice(hitCount, r.hits.length, r.extra, strums.heard)}</p>
+          {strums.clickTooLoud && <p className="small muted" style={{ margin: 0 }}>El micrófono oye mucho el clic del móvil. Baja el volumen o usa auriculares para que te oiga mejor a ti.</p>}
+        </section>
+      )}
       {finished && (
         <div className="card card--teal stack-sm" role="status">
           <p style={{ margin: 0, fontWeight: 800 }}>¿Has seguido el clic sin pararte?</p>
           <div className="row">
             <Button variant="teal" onClick={() => onDone({ kind: 'guided' })}>Sí, continuar</Button>
-            <Button variant="secondary" onClick={() => { setFinished(false); void start(0); }}>Repetir</Button>
+            <Button variant="secondary" onClick={begin}>Repetir</Button>
           </div>
         </div>
       )}
     </div>
   );
+}
+
+/** Consejo honesto según el resultado de la escucha (Beta). */
+export function rhythmAdvice(hits: number, total: number, extra: number, heard: number): string {
+  if (heard === 0) return 'No te he oído rasguear. Acerca el móvil a la guitarra o comprueba en Ajustes que está en «Sin amplificador».';
+  const ratio = total ? hits / total : 0;
+  if (ratio >= 0.9 && extra <= 1) return '¡Muy bien! Vas pegado al clic. Prueba la siguiente lección o sube un poco la dificultad.';
+  if (ratio >= 0.6) return extra > 2 ? 'Bien, aunque se cuelan golpes de más. Un rasgueo por clic, ni uno más.' : 'Bien encaminado. Los rojos son pulsos en los que no te he oído a tiempo: cuenta en voz alta.';
+  return 'Todavía cuesta. Es normal: cuenta «UNO, dos, tres, cuatro» en voz alta y rasguea justo con cada número.';
 }
 
 function ChordShapeStep({ step, onDone }: StepProps<Of<'chord_shape'>>) {

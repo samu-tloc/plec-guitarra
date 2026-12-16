@@ -74,3 +74,4 @@ a.card:hover, button.card:hover { background: #fffaf0; }
 .progress-bar__fill { height: 100%; background: var(--c-red); border-radius: var(--r-pill); transition: width 0.4s ease; }
 .card--stage .progress-bar__fill, .stage .progress-bar__fill { background: var(--c-brass-hi); }
 .icon-tile { width: 48px; height: 48px; flex: none; border-radius: 12px; background: var(--c-paper); color: var(--c-green-2); display: grid; place-items: center; }
+.chip--beta { background: var(--c-warning-soft); color: var(--c-warning); font-size: 0.75rem; padding: 1px 8px; }
